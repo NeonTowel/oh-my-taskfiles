@@ -55,6 +55,17 @@ tasks:
       - task: install
         vars: { APP: "{{ .APP }}" }
 
+  versions-install:
+    platforms: [windows]
+    internal: true
+    required:
+      vars: [ APP ]
+    cmds:
+      - task: buckets:ensure
+        vars: { BUCKET: "versions" }
+      - task: install
+        vars: { APP: "{{ .APP }}" }
+
   extras-install:
     platforms: [windows]
     internal: true
