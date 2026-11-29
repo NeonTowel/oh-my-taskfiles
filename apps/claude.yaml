@@ -18,177 +18,121 @@ tasks:
     internal: true
     platforms: [windows]
     cmds:
-      - task: ::winget:install
+      - task: ::scoop:install
         vars:
-          APP: "Anthropic.Claude"
-      - task: ::winget:install
-        vars:
-          APP: "Anthropic.ClaudeCode"
+          APP: "claude-code"
 
-  configure:windows:
-    internal: true
-    silent: true
-    platforms: [windows]
-    deps: ["::tools:gomplate:install"]
+  configure:
+    desc: "[CLAUDE] ⚙️  Configure Claude Code"
+    platforms: [windows,linux]
     cmds:
-      - |
-        if [ ! -d "$HOME/.claude" ]; then
-          mkdir -p "$HOME/.claude"
-        fi
-        {{ if .UNATTENDED }}
-        {{ .gum_info }} "Unattended mode enabled, skipping interactive configuration."
-        if [ ! -f "$HOME/.claude/settings.json" ]; then
-          #cp "dotfiles/claude/settings.default.json" "$HOME/.claude/settings.json"
-          {{ .gum_ok }} "Claude settings have been configured successfully."
-        else
-          {{ .gum_warn }} "Claude settings already exist, skipping configuration."
-        fi
-        {{ else }}
-        if [ -f "$HOME/.claude/settings.json" ]; then
-          if ! gum confirm "Claude settings already exist, overwrite?"; then
-            {{ .gum_warn }} "Claude settings already exist, skipping configuration."
-            exit 0
-          fi
-        fi
-
-        if gum confirm "Do you want to configure claude to use Microsoft Foundry?"; then
-          ANTHROPIC_FOUNDRY_RESOURCE=$(gum input --placeholder "Enter your Microsoft Foundry Resource Name" --header "Microsoft Foundry Resource Name")
-          ANTHROPIC_FOUNDRY_API_KEY=$(gum input --placeholder "Enter your Microsoft Foundry Claude Model API Key" --header "Microsoft Foundry Claude Model API Key")
-          CLAUDE_CODE_USE_FOUNDRY="1"
-        fi
-
-        # try to find git bash path
-        if [ ! -z "$CLAUDE_CODE_GIT_BASH_PATH" ] && [ -f "$CLAUDE_CODE_GIT_BASH_PATH" ]; then
-          CLAUDE_CODE_GIT_BASH_PATH="$CLAUDE_CODE_GIT_BASH_PATH"
-        fi
-
-        # if not found, try to find in filesystem
-        if [ -z "$CLAUDE_CODE_GIT_BASH_PATH" ]; then
-          if [ -f "C:\\Program Files\\Git\\bin\\bash.exe" ]; then
-            CLAUDE_CODE_GIT_BASH_PATH="C:\\\\Program Files\\\\Git\\\\bin\\\\bash.exe"
-          elif [ -f "$HOME\\scoop\\shims\\bash.exe" ]; then
-            CLAUDE_CODE_GIT_BASH_PATH="$HOME\\\\scoop\\\\shims\\\\bash.exe"
-          else
-            {{ .gum_warn }} "Warning: Git Bash path not found, Claude might not work properly."
-          fi
-        fi
-        export ANTHROPIC_FOUNDRY_RESOURCE="$ANTHROPIC_FOUNDRY_RESOURCE"
-        export ANTHROPIC_FOUNDRY_API_KEY="$ANTHROPIC_FOUNDRY_API_KEY"
-        export CLAUDE_CODE_GIT_BASH_PATH="$CLAUDE_CODE_GIT_BASH_PATH"
-        export CLAUDE_CODE_USE_FOUNDRY="$CLAUDE_CODE_USE_FOUNDRY"
-        gomplate -f "dotfiles/claude/settings.json.tmpl" -o "$HOME/.claude/settings.json"
-        {{ .gum_ok }} "Claude settings have been configured successfully."
-        {{ end }}
-
-  configure:linux:
-    internal: true
-    silent: true
-    platforms: [linux]
-    deps: ["::tools:gomplate:install"]
-    cmds:
-      - |
-        if [ ! -d "$HOME/.claude" ]; then
-          mkdir -p "$HOME/.claude"
-        fi
-        {{ if .UNATTENDED }}
-        {{ .gum_info }} "Unattended mode enabled, skipping interactive configuration."
-        if [ ! -f "$HOME/.claude/settings.json" ]; then
-          #cp "dotfiles/claude/settings.default.json" "$HOME/.claude/settings.json"
-          {{ .gum_ok }} "Claude settings have been configured successfully."
-        else
-          {{ .gum_warn }} "Claude settings already exist, skipping configuration."
-        fi
-        {{ else }}
-        if [ -f "$HOME/.claude/settings.json" ]; then
-          if ! gum confirm "Claude settings already exist, overwrite?"; then
-            {{ .gum_warn }} "Claude settings already exist, skipping configuration."
-            exit 0
-          fi
-        fi
-
-        if gum confirm "Do you want to configure claude to use Microsoft Foundry?"; then
-          ANTHROPIC_FOUNDRY_RESOURCE=$(gum input --placeholder "Enter your Microsoft Foundry Resource Name" --header "Microsoft Foundry Resource Name")
-          ANTHROPIC_FOUNDRY_API_KEY=$(gum input --placeholder "Enter your Microsoft Foundry Claude Model API Key" --header "Microsoft Foundry Claude Model API Key")
-          CLAUDE_CODE_USE_FOUNDRY="1"
-        fi
-
-        # try to find git bash path
-        if [ ! -z "$CLAUDE_CODE_GIT_BASH_PATH" ] && [ -x "$CLAUDE_CODE_GIT_BASH_PATH" ]; then
-          CLAUDE_CODE_GIT_BASH_PATH="$CLAUDE_CODE_GIT_BASH_PATH"
-        fi
-
-        # if not found, try to find in filesystem
-        if [ -z "$CLAUDE_CODE_GIT_BASH_PATH" ]; then
-          if [ -x $(which bash) ]; then
-            CLAUDE_CODE_GIT_BASH_PATH="$(which bash)"
-          else
-            {{ .gum_warn }} "Warning: Git Bash path not found, Claude might not work properly."
-          fi
-        fi
-        export ANTHROPIC_FOUNDRY_RESOURCE="$ANTHROPIC_FOUNDRY_RESOURCE"
-        export ANTHROPIC_FOUNDRY_API_KEY="$ANTHROPIC_FOUNDRY_API_KEY"
-        export CLAUDE_CODE_GIT_BASH_PATH="$CLAUDE_CODE_GIT_BASH_PATH"
-        export CLAUDE_CODE_USE_FOUNDRY="$CLAUDE_CODE_USE_FOUNDRY"
-        gomplate -f "dotfiles/claude/settings.json.tmpl" -o "$HOME/.claude/settings.json"
-        {{ .gum_ok }} "Claude settings have been configured successfully."
-        {{ end }}
+      - task: config:build
       - task: agents
+      - task: agents:instructions
+      - task: agents:skills
       - task: mcp
 
   agents:
-    desc: "[CLAUDE] Configure Claude agents (and skills)"
-    silent: true
+    desc: "[CLAUDE] Configure agents"
     vars:
-      CONFIG_SOURCE_PATH: "dotfiles/claude"
-      CONFIG_DEST_PATH: "$HOME/.claude"
-    dir: "{{ .CONFIG_SOURCE_PATH }}"
+      SOURCE_PATH: '{{ "dotfiles/claude/agents" }}'
+      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
+      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.claude") .CONFIG_PATH) | replace "\\" "/" }}'
+      DEST_PATH: '{{ .CONFIG_PATH }}/agents'
+    dir: "{{ .SOURCE_PATH }}"
     sources:
-      - agents/*.md
-      - skills/**/*.md
-      - shared/*.md
-      - CLAUDE.md
+      - "*.md"
     method: none
     cmds:
       - |-
-        if [ ! -d "{{ .CONFIG_DEST_PATH }}" ]; then
-          mkdir -p "{{ .CONFIG_DEST_PATH }}"
+        if [ ! -d "{{ .DEST_PATH }}" ]; then
+          mkdir -p "{{ .DEST_PATH }}"
+        fi
+      - for: sources
+        cmd: cp "{{ .ITEM }}" "{{joinPath .DEST_PATH .ITEM | replace "\\" "/" }}"
+
+  agents:instructions:
+    desc: "[CLAUDE] Configure CLAUDE.md instructions"
+    vars:
+      SOURCE_PATH: '{{ "dotfiles/agents" }}'
+      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
+      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.claude") .CONFIG_PATH) | replace "\\" "/" }}'
+      DEST_PATH: '{{ .CONFIG_PATH }}'
+    dir: "{{ .SOURCE_PATH }}"
+    preconditions:
+      - sh: test -f 'AGENTS.md'
+        msg: 'source file not found: {{ .SOURCE_PATH }}/AGENTS.md'
+    cmds:
+      - |-
+        if [ ! -d "{{ .DEST_PATH }}" ]; then
+          mkdir -p "{{ .DEST_PATH }}"
+        fi
+        cp 'AGENTS.md' '{{ joinPath .DEST_PATH "CLAUDE.md" | replace "\\" "/" }}'
+
+  agents:skills:
+    desc: "[CLAUDE] Configure agents skills"
+    vars:
+      SOURCE_PATH: '{{ "dotfiles/agents/skills" | osClean }}'
+      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
+      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.claude") .CONFIG_PATH) | replace "\\" "/" }}'
+      DEST_PATH: '{{ .CONFIG_PATH }}/skills'
+    dir: "{{ .SOURCE_PATH }}"
+    sources:
+      - "**/*.md"
+    method: none
+    cmds:
+      - |-
+        if [ ! -d "{{ .DEST_PATH }}" ]; then
+          mkdir -p "{{ .DEST_PATH }}"
         fi
       - for: sources
         cmd: |-
           {{- $dest_path:=osDir .ITEM }}
-          {{- if ne $dest_path "opencode" -}}
-          mkdir -p "{{ joinPath .CONFIG_DEST_PATH $dest_path }}"
+          {{- if ne $dest_path "skills" -}}
+          mkdir -p "{{ joinPath .DEST_PATH $dest_path | replace "\\" "/" }}"
           {{- end }}
-          cp "{{ .ITEM }}" "{{joinPath .CONFIG_DEST_PATH .ITEM }}"
-      - echo "Agents configuration saved successfully."
+          cp '{{ .ITEM }}' '{{joinPath .DEST_PATH .ITEM | replace "\\" "/" }}'
+
+  config:build:
+    desc: "[CLAUDE] Build settings"
+    vars:
+      BASE: settings_base.json
+      OVERRIDES:
+        - settings_override.json
+      TO: settings.json
+      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
+      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.claude") .CONFIG_PATH) | replace "\\" "/" }}'
+      SETTINGS_BACKUP:
+        sh: echo settings-`date '+%Y-%m-%d-%H-%M'`-$$.json
+    preconditions:
+      - sh: test -d '{{ .CONFIG_PATH }}'
+        msg: 'path does not exist: {{ .CONFIG_PATH }}'
+      - sh: test ! -f '{{ .CONFIG_PATH }}/{{ .CONFIG_PATH }}'
+        msg: 'would overwrite existing backup: {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}'
+    cmds:
+      - |
+        if test -f '{{ .CONFIG_PATH }}/{{ .TO }}'; then
+          cp '{{ .CONFIG_PATH }}/{{ .TO }}' '{{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}'
+        fi
+        {{- range .OVERRIDES }}
+        if ! test -f '{{ $.CONFIG_PATH }}/{{ . }}'; then
+          echo "WARN: '{{ . }}' does not exist, creating empty override..."
+          echo '{}' > '{{ $.CONFIG_PATH }}/{{ . }}'
+        fi
+        {{- end }}
+        jq -s 'reduce .[] as $obj ({}; . * $obj)' 'dotfiles/claude/{{ .BASE }}' {{ range .OVERRIDES }}'{{ $.CONFIG_PATH }}/{{ . }}' {{ end }}> '{{ $.CONFIG_PATH }}/{{ .TO }}'
 
   mcp:
     desc: "[CLAUDE] Configure Claude MCP servers"
     silent: true
     vars:
       SERVERS:
-        - name: gh_grep
-          scope: user
-          transport: http
-          url: https://mcp.grep.app
         - name: exa
           scope: user
           transport: http
           url: https://mcp.exa.ai/mcp
           headers:
             - 'X-Api-Key: \${EXA_API_KEY}'
-        - name: context7
-          scope: user
-          transport: http
-          url: https://mcp.context7.com/mcp
-          headers:
-            - 'CONTEXT7_API_KEY: \${CONTEXT7_API_KEY}'
-        - name: memory
-          scope: user
-          transport: stdio
-          cmd: npx -y @modelcontextprotocol/server-memory
-          env:
-            - 'MEMORY_FILE_PATH="~/.mcp-memory.jsonl"'
       REPLACE: '{{ eq .REPLACE "true" }}'
     preconditions:
       - sh: command -v claude >/dev/null 2>&1
@@ -241,12 +185,10 @@ tasks:
   install:darwin:
     - echo "Not implemented yet."
 
-  configure:darwin:
-    - echo "Not implemented yet."
-
   install:
     desc: "[CLAUDE] ✨ Install Claude"
     silent: true
     cmds:
       - task: "install:{{ OS }}"
-      - task: "configure:{{ OS }}"
+      - task: configure
+        platforms: [windows, linux]
