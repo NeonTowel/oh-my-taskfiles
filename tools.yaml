@@ -3,6 +3,7 @@ version: '3'
 includes:
   7zip: tools/7zip.yaml
   alacritty: tools/alacritty.yaml
+  ansible: tools/ansible.yaml
   awesome-git: tools/awesome-git.yaml
   az: tools/az.yaml
   azd: tools/azd.yaml
@@ -48,6 +49,7 @@ includes:
   tilt: tools/tilt.yaml
   tokensave: tools/tokensave.yaml
   translucenttb: tools/translucenttb.yaml
+  uv: tools/uv.yaml
   yasb: tools/yasb.yaml
   zenity: tools/zenity.yaml
   zsh: tools/zsh.yaml

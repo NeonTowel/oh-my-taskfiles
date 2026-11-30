@@ -1,0 +1,48 @@
+version: "3"
+
+includes:
+  uv:
+    taskfile: ../lib/github-v2.yaml
+    vars:
+      HELP_PREFIX: "[UV] ✨  (uv) "
+      REPO: astral-sh/uv
+      DOWNLOAD_LINUX: "uv-x86_64-unknown-linux-gnu.tar.gz"
+      DOWNLOAD_DARWIN: "uv-x86_64-apple-darwin.tar.gz"
+      DOWNLOAD_WINDOWS: "uv-x86_64-pc-windows-msvc.zip"
+      RESOLVE_VERSION: false
+      TAR_HAS_SUBFOLDER: true
+      BINARY_LINUX: "**/uv"
+      BINARY_DARWIN: "**/uv"
+      BINARY_WINDOWS: "**/uv"
+      BINARY_PATH: "$HOME/bin"
+
+  uvx:
+    taskfile: ../lib/github-v2.yaml
+    vars:
+      HELP_PREFIX: "[UV] ✨  (uvx) "
+      REPO: astral-sh/uv
+      DOWNLOAD_LINUX: "uv-x86_64-unknown-linux-gnu.tar.gz"
+      DOWNLOAD_DARWIN: "uv-x86_64-apple-darwin.tar.gz"
+      DOWNLOAD_WINDOWS: "uv-x86_64-pc-windows-msvc.zip"
+      RESOLVE_VERSION: false
+      TAR_HAS_SUBFOLDER: true
+      BINARY_LINUX: "**/uvx"
+      BINARY_DARWIN: "**/uvx"
+      BINARY_WINDOWS: "**/uvx"
+      BINARY_PATH: "$HOME/bin"
+
+tasks:
+  default:
+    - task --list --taskfile tools/uv.yaml
+
+  install:
+    desc: "[UV] ✨  Install uv + uvx"
+    cmds:
+      - task: uv:install
+      - task: uvx:install
+
+  update:
+    desc: "[UV] ✨  Update uv + uvx"
+    cmds:
+      - task: uv:update
+      - task: uvx:update

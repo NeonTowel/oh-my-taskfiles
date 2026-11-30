@@ -4,3 +4,4 @@ includes:
   go: languages/go.yaml
   rust: languages/rust.yaml
   node: languages/node.yaml
+  python: languages/python.yaml

@@ -1,0 +1,21 @@
+version: '3'
+
+tasks:
+  default:
+    - task --list --taskfile languages/python.yaml
+
+  install:
+    desc: "[NODE] ✨ Install Python"
+    deps: [ '::tools:uv:install' ]
+    preconditions:
+      - sh: command -v uv >/dev/null 2>&1
+        msg: command 'uv' not found, we need it to install python
+    status:
+      - python --version
+    cmds:
+      - |
+        {{ .gum_spin }} uv python install --default
+        {{- if .CLI_VERBOSE }}
+        {{ .gum_info }} "Python version is: $(python --version)"
+        {{- end }}
+        {{ .gum_ok }} " ✅  python installed successfully."

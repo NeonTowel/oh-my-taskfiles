@@ -1,0 +1,21 @@
+version: "3"
+
+tasks:
+  default:
+    - task --list --taskfile tools/ansible.yaml
+
+  install:
+    desc: "[ANSIBLE] ✨  Install Ansible"
+    deps: [ '::tools:uv:install', '::lang:python:install' ]
+    preconditions:
+      - sh: command -v uv >/dev/null 2>&1
+        msg: command 'uv' not found, we need it to install ansible
+    status:
+      - ansible --version
+    cmds:
+      - |
+        {{ .gum_spin }} uv tool install --with-executables-from ansible-core,ansible-lint ansible
+        {{- if .CLI_VERBOSE }}
+        {{ .gum_info }} "Ansible version is: $(ansible --version)"
+        {{- end }}
+        {{ .gum_ok }} " ✅  ansible installed successfully."
