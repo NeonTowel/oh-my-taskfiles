@@ -174,9 +174,6 @@
   "terminal": {
     "show_count_badge": true,
     "working_directory": "current_project_directory",
-    "shell": {
-      "program": "nu"
-    },
     "flexible": true,
     "font_weight": 400.0,
     "dock": "bottom",
