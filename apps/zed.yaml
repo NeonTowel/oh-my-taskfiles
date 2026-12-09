@@ -130,6 +130,7 @@ tasks:
       - task: configure:windows
       - task: skills
       - task: agents
+      - task: global:agents
 
   config:build:
     desc: "[ZED] Build Zed settings"

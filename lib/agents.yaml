@@ -2,7 +2,7 @@ version: '3'
 
 tasks:
   agents:
-    desc: '[AGENTS] Setup shared ~/.agents configuration'
+    desc: '[AGENTS] Configure global AGENTS.md and skills (~/.agents)'
     vars:
       SOURCE_DIR: '{{ "dotfiles/agents" | osClean | replace "\\" "/" }}'
       DEST_DIR: '{{ printf "%s/%s" (default "$HOME" (default (env "USERPROFILE") (env "HOME"))) "/.agents" | osClean }}'
@@ -23,4 +23,4 @@ tasks:
             {{- end }}
             cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
       - >-
-        {{ .gum_ok }} " ✅ ~/.agents configured."
+        {{ .gum_ok }} "✅ Global AGENTS.md and skills configuration successful."
