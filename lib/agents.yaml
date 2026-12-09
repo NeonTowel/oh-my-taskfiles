@@ -1,0 +1,26 @@
+version: '3'
+
+tasks:
+  agents:
+    desc: '[AGENTS] Setup shared ~/.agents configuration'
+    vars:
+      SOURCE_DIR: '{{ "dotfiles/agents" | osClean | replace "\\" "/" }}'
+      DEST_DIR: '{{ printf "%s/%s" (default "$HOME" (default (env "USERPROFILE") (env "HOME"))) "/.agents" | osClean }}'
+    dir: "{{ .SOURCE_DIR }}"
+    sources:
+        - "**/*.md"
+    method: none
+    cmds:
+      - |-
+          if [ ! -d "{{ .DEST_DIR }}" ]; then
+            echo mkdir -p "{{ .DEST_DIR }}"
+          fi
+      - for: sources
+        cmd: |-
+            {{- $dest_path:=osDir .ITEM }}
+            {{- if ne $dest_path "." }}
+            echo mkdir -p "{{ joinPath .DEST_DIR $dest_path | replace "\\" "/" }}"
+            {{- end }}
+            echo cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
+      - >-
+        {{ .gum_ok }} " ✅ ~/.agents configured."

@@ -1,5 +1,8 @@
 version: "3"
 
+includes:
+  global: ../lib/agents.yaml
+
 tasks:
   default:
     - task --list --taskfile apps/gemini.yaml

@@ -1,6 +1,7 @@
 version: "3"
 
 includes:
+  global: ../lib/agents.yaml
   github:
     taskfile: ../lib/github-v2.yaml
     flatten: true

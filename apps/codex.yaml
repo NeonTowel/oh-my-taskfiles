@@ -1,5 +1,8 @@
 version: "3"
 
+includes:
+  global: ../lib/agents.yaml
+
 vars:
   CODEX_VERSION_LINUX: 0.72.0
   CODEX_URL_LINUX: "https://github.com/openai/codex/releases/download/rust-v{{ .CODEX_VERSION_LINUX }}/codex-x86_64-unknown-linux-gnu.tar.gz"

@@ -47,7 +47,7 @@
   },
   "text_rendering_mode": "platform_default",
   "markdown_preview_font_family": "SN Pro",
-  "soft_wrap": "editor_width",
+  "soft_wrap": "none",
   "markdown_preview_code_font_family": "Red Hat Mono",
   "markdown_preview_font_size": 20.0,
   "cursor_shape": "block",
@@ -55,7 +55,6 @@
   "tab_size": 2,
   "format_on_save": "modifications_if_available",
   "restore_on_startup": "last_session",
-
   "agent_buffer_font_size": 18.0,
   "agent_ui_font_size": 18.0,
   "ui_font_family": "DM Sans 14pt",
