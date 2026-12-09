@@ -72,7 +72,7 @@ tasks:
         else
           cp "{{ .CONFIG_SOURCE_FILE }}" "{{ .CONFIG_DEST_FILE }}"
         fi
-        {{ .gum_ok }} "Configuration saved successfully."
+        {{ .gum_ok }} "✅ configuration successful."
         {{ end }}
 
   skills:
@@ -96,7 +96,8 @@ tasks:
             mkdir -p "{{ joinPath .SLASH_COMMANDS_DEST_DIR $dest_path }}"
             {{- end }}
             cp "{{ .ITEM }}" "{{joinPath .SLASH_COMMANDS_DEST_DIR .ITEM }}"
-      - echo "Skills configuration saved successfully."
+      - >
+        {{ .gum_ok }} "✅ skills configuration successful."
 
   agents:
     desc: "[ZED] Configure global AGENTS.md"
@@ -119,7 +120,8 @@ tasks:
             mkdir -p "{{ joinPath .CONFIG_DEST_PATH $dest_path }}"
             {{- end }}
             cp "{{ .ITEM }}" "{{joinPath .CONFIG_DEST_PATH .ITEM }}"
-      - echo "Agents configuration saved successfully."
+      - >
+        {{ .gum_ok }} "✅ agents configuration successful."
 
   configure:
     desc: "[ZED] ⚙️  Configure Zed editor"
@@ -158,3 +160,4 @@ tasks:
         fi
         {{- end }}
         jq -s 'reduce .[] as $obj ({}; . * $obj)' dotfiles/zed/{{ .BASE }} {{ range .OVERRIDES }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
+        {{ .gum_ok }} "✅ configuration successful."
