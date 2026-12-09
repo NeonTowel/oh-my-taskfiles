@@ -111,8 +111,12 @@ if [ -x "$HOME/.opencode/bin/opencode" ]; then
 fi
 
 # fnm configuration
-if [ command -v fnm >/dev/null 2>&1 ]; then
-  eval "$(fnm env --use-on-cd --version-file-strategy=recursive --shell zsh)"
+if [ -x "$HOME/.local/share/fnm/fnm" ]; then
+  FNM_PATH="$HOME/.local/share/fnm"
+  if [ -d "$FNM_PATH" ]; then
+    export PATH="$FNM_PATH:$PATH"
+    eval "$(fnm env --shell zsh)"
+  fi
 fi
 
 # bun configuration
@@ -122,16 +126,32 @@ if [ -x "$HOME/.bun/bin/bun" ]; then
   export PATH="$BUN_INSTALL/bin:$PATH"
 fi
 
-# zed configuration
+# WSL environment configuration
 if [ -f "/mnt/c/WINDOWS/System32/cmd.exe" -a -z "$WSL_HOME" ]; then
-  WSL_USER=$(cd /mnt/c/WINDOWS/System32 && /mnt/c/WINDOWS/System32/cmd.exe /c "echo %USERNAME%" | tr -d '\r')
+  WSL_CMD_PATH="/mnt/c/WINDOWS/System32/cmd.exe"
+  WSL_USER=$(cd /mnt/c/WINDOWS/System32 && $WSL_CMD_PATH /c "echo %USERNAME%" | tr -d '\r')
   WSL_HOME="/mnt/c/Users/${WSL_USER}"
+  export WSL_CMD_PATH="${WSL_CMD_PATH}"
   export WSL_USERNAME="${WSL_USER}"
   export WSL_USER="${WSL_USER}"
   export WSL_HOME="${WSL_HOME}"
-  if [ -f "${WSL_HOME}/scoop/apps/zed/current/bin/zed" ]; then
-    alias zed="${WSL_HOME}/scoop/apps/zed/current/bin/zed"
+  if ! command -v cmd >/dev/null; then
+    alias cmd="${WSL_CMD_PATH}"
   fi
+fi
+
+# pwsh configuration
+if [ -n "$WSL_HOME" -a -f "${WSL_HOME}/scoop/apps/pwsh/current/pwsh.exe" ]; then
+  WSL_PWSH_PATH="${WSL_HOME}/scoop/apps/pwsh/current/pwsh.exe"
+  export WSL_PWSH_PATH="${WSL_PWSH_PATH}"
+  if ! command -v pwsh >/dev/null; then
+    alias pwsh="${WSL_PWSH_PATH}"
+  fi
+fi
+
+# zed configuration
+if [ -n "$WSL_HOME" -a -f "${WSL_HOME}/scoop/apps/zed/current/bin/zed" ]; then
+  alias zed="${WSL_HOME}/scoop/apps/zed/current/bin/zed"
 fi
 
 # browser configuration
@@ -140,16 +160,20 @@ if [ -z "$BROWSER" -a ! -h "$BROWSER" ]; then
     mkdir -p ${HOME}/.local/bin
     if [ -f '/mnt/c/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe' ]; then
       ln -s '/mnt/c/Program Files/BraveSoftware/Brave-Browser/Application/brave.exe' ~/.local/bin/wsl-browser
+    elif [ -n "$WSL_USER" -a -n "$WSL_HOME" -a -d "$WSL_HOME" -a -f "${WSL_HOME}/AppData/Local/BraveSoftware/Brave-Browser/Application/brave.exe" ]; then
+      ln -s "${WSL_HOME}/AppData/Local/BraveSoftware/Brave-Browser/Application/brave.exe" ~/.local/bin/wsl-browser
     elif [ -n "$WSL_USER" -a -n "$WSL_HOME" -a -d "$WSL_HOME" -a -f "${WSL_HOME}/scoop/apps/brave/current/brave.exe" ]; then
       ln -s "${WSL_HOME}/scoop/apps/brave/current/brave.exe" ~/.local/bin/wsl-browser
     fi
   fi
   if [ -h "${HOME}/.local/bin/wsl-browser" ]; then
     export BROWSER="${HOME}/.local/bin/wsl-browser"
+    alias browser="${BROWSER}"
+    alias brave="browser"
   fi
 fi
 
 # wsl2-ssh-agent configuration
-if [ -x "$HOME/bin/wsl2-ssh-agent" ]; then
-  eval $($HOME/bin/wsl2-ssh-agent)
+if [ -x "$HOME/bin/wsl2-ssh-agent" -a -n "$WSL_PWSH_PATH" ]; then
+  eval $($HOME/bin/wsl2-ssh-agent -powershell-path "${WSL_PWSH_PATH}")
 fi
