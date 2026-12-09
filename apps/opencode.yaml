@@ -160,3 +160,56 @@ tasks:
         jq -s 'reduce .[] as $obj ({}; . * $obj)' dotfiles/opencode/{{ .BASE }} {{ range .OVERRIDES }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
       - >-
         {{ .gum_ok }} "✅ OpenCode configuration successful."
+
+  agents:probe:*:
+    internal: true
+    silent: true
+    label: 'agents:probe({{ .AGENT }})'
+    vars:
+      AGENT: '{{index .MATCH 0}}'
+    requires:
+     vars: [AGENT]
+    ignore_error: true
+    cmds:
+      - echo "Probing agent '{{ .AGENT }}':"
+      - >-
+        {{ .gum_spin_out }} opencode run --agent {{ .AGENT }} ping
+      - echo ""
+
+  agents:test:
+    desc: '[OPENCODE] Test agents configuration'
+    silent: true
+    vars:
+      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
+      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.config/opencode") .CONFIG_PATH) | replace "\\" "/" }}'
+      CONFIG_RAW:
+        sh: >-
+          if command -v jq >/dev/null; then
+            if [ -f '{{ .CONFIG_PATH }}/opencode.json' ]; then
+          {{- if .CONFIG_PATH }}
+              if ! jq --slurpfile config $HOME/.config/opencode/opencode.json -n '$config' 2>/dev/null; then
+                jq -n '[{}]'
+              fi
+          {{ else }}
+              jq -n '[{}]'
+          {{- end }}
+            fi
+          fi
+      CONFIG:
+        ref: (fromJson .CONFIG_RAW) | first
+      AGENTS:
+        ref: .CONFIG.agents | keys | sortAlpha
+    preconditions:
+      - sh: '{{ if .CONFIG }}true{{ else }}false{{ end }}'
+        msg: 'CONFIG not set'
+      - sh: '{{ if hasKey .CONFIG "agents" }}true{{ else }}false{{ end }}'
+        msg: 'CONFIG.agents not set'
+      - sh: '{{ if .AGENTS }}true{{ else }}false{{ end }}'
+        msg: 'AGENTS not set'
+      - sh: '{{ if gt (len (.CONFIG.agents | keys)) 0 }}true{{ else }}false{{ end }}'
+        msg: 'CONFIG.agents empty list'
+    cmds:
+      - |
+      - for: { var: AGENTS, as: AGENT }
+        task: agents:probe:{{ .AGENT }}
+

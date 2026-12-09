@@ -30,6 +30,16 @@ vars:
         )
       )
     }}gum spin --spinner {{ .GUM_SPINNER }} --title "{{ .WITTY_PHRASE }}" --show-error -- {{ end -}}'
+  gum_spin_out: '{{
+    if (and
+        .GUM_PRESENT
+        .HAS_TTY
+        (or
+          (eq .GUM_SPINNER_ENABLED true)
+          (eq .GUM_SPINNER_ENABLED nil)
+        )
+      )
+    }}gum spin --spinner {{ .GUM_SPINNER }} --title "{{ .WITTY_PHRASE }}" --show-output --show-error -- {{ end -}}'
   gum_spin_silent: '{{
     if (and
         .GUM_PRESENT
