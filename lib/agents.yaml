@@ -13,14 +13,14 @@ tasks:
     cmds:
       - |-
           if [ ! -d "{{ .DEST_DIR }}" ]; then
-            echo mkdir -p "{{ .DEST_DIR }}"
+            mkdir -p "{{ .DEST_DIR }}"
           fi
       - for: sources
         cmd: |-
             {{- $dest_path:=osDir .ITEM }}
             {{- if ne $dest_path "." }}
-            echo mkdir -p "{{ joinPath .DEST_DIR $dest_path | replace "\\" "/" }}"
+            mkdir -p "{{ joinPath .DEST_DIR $dest_path | replace "\\" "/" }}"
             {{- end }}
-            echo cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
+            cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
       - >-
         {{ .gum_ok }} " ✅ ~/.agents configured."
