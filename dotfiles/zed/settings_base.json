@@ -191,5 +191,12 @@
   "telemetry": {
     "diagnostics": false,
     "metrics": false
+  },
+  "languages": {
+    "JSONC": {
+      "prettier": {
+        "trailingComma": "none"
+      }
+    }
   }
 }
