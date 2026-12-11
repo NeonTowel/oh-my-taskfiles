@@ -1,0 +1,101 @@
+version: '3'
+
+tasks:
+
+  install:
+    desc: '{{ default "" (default (printf "[%s] " (.APP | upper)) .HELP_PREFIX) }}✨ Install {{ default .APP .NAME }}'
+    deps: [ensure:scoop]
+    platforms: [windows]
+    silent: true
+    vars:
+      SCOOP_HOME: '{{ .OS_HOME }}/scoop'
+    required:
+      vars: [ APP ]
+    status:
+      - test -d "{{ .SCOOP_HOME }}/apps/{{ .APP }}"
+    cmds:
+      - if: '{{ .BUCKET }}'
+        task: bucket:add
+      - |
+        set -e
+        scoop install {{ .APP }}
+        {{ .gum_ok }} " ✅  {{ default .APP .NAME }} installed."
+      - task: configure
+        ignore_error: true
+        optional: true
+
+  update:
+    desc: '{{ default "" (default (printf "[%s] " (.APP | upper)) .HELP_PREFIX) }}✨ Update {{ default .APP .NAME }}'
+    deps: [ensure:scoop]
+    platforms: [windows]
+    silent: true
+    vars:
+      SCOOP_HOME: '{{ default (env "USERPROFILE") (env "HOME") | replace "\\" "/" }}/scoop'
+    required:
+      vars: [ APP ]
+    preconditions:
+      - sh: test -d "{{ .SCOOP_HOME }}/apps/{{ .APP }}"
+        msg: '{{ .APP }} not found in {{ .SCOOP_HOME }}/apps/{{ .APP }}'
+    cmds:
+      - |
+        set -e
+        scoop update {{ .APP }}
+        {{ .gum_ok }} " ✅  {{ default .APP .NAME }} updated."
+
+  ensure:scoop:
+    internal: true
+    platforms: [windows]
+    run: once
+    vars:
+      SCOOP_HOME: '{{ .OS_HOME }}/scoop'
+    preconditions:
+      - sh: command -v scoop >/dev/null 2>&1
+        msg: command 'scoop' not found
+      - sh: test -n '{{ .SCOOP_HOME }}'
+        msg: 'SCOOP_HOME not set'
+      - sh: test -d '{{ .SCOOP_HOME }}'
+        msg: 'SCOOP_HOME path not found: {{ .SCOOP_HOME }}'
+
+  bucket:add:
+    internal: true
+    deps: ['ensure:scoop']
+    vars:
+      SCOOP_HOME: '{{ default (default (env "USERPROFILE") (env "HOME") | replace "\\" "/" }}/scoop) .SCOOP_HOME }}'
+    requires:
+      vars: [ BUCKET ]
+    preconditions:
+      - sh: '{{ if .SCOOP_HOME }}true{{ else }}false {{ end }}'
+        msg: SCOOP_HOME not set
+      - sh: test -d '{{ .SCOOP_HOME }}'
+        msg: 'SCOOP_HOME path not found: {{ .SCOOP_HOME }}'
+    status:
+      - test -d "{{ .SCOOP_HOME }}/buckets/{{ .BUCKET }}"
+    cmds:
+      - |
+        {{ if .BUCKET_URL }}
+        scoop bucket add {{ .BUCKET }} {{ .BUCKET_URL }}
+        {{ else }}
+        scoop bucket add {{ .BUCKET }}
+        {{ end }}
+        {{ .gum_ok }} " ✅ Scoop bucket {{ .BUCKET }} has been added successfully."
+
+  bucket:list:
+    internal: true
+    deps: ['ensure:scoop']
+    cmds:
+    - scoop bucket list
+
+  bucket:remove:
+    internal: true
+    deps: [ 'ensure:scoop' ]
+    vars:
+      SCOOP_HOME: '{{ default (default (env "USERPROFILE") (env "HOME") | replace "\\" "/" }}/scoop) .SCOOP_HOME }}'
+    requires:
+      vars: [ BUCKET ]
+    cmds:
+      - |
+        # if scoop bucket exists, remove it
+        if [ -d "{{ .SCOOP_HOME }}/buckets/{{ .BUCKET }}" ]; then
+          scoop bucket rm {{ .BUCKET }}
+          {{ .gum_ok }} " ✅ Scoop bucket {{ .BUCKET }} has been removed successfully."
+        fi

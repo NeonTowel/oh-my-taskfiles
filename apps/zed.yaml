@@ -1,164 +1,49 @@
 version: "3"
 
 includes:
-  global: ../lib/agents.yaml
-
-tasks:
-  default:
-    - task --list --taskfile apps/zed.yaml
-
-  # install
-  install:windows:
-    platforms: [windows]
-    internal: true
-    silent: true
-    cmds:
-      - task: ::scoop:install
-        vars:
-          APP: "zed"
-
-  install:
-    desc: "[ZED] ✨ Install Zed editor"
-    silent: true
-    cmds:
-      - task: install:windows
-        platforms: [windows]
-      - task: configure
-
-  # configure
-  configure:windows:
-    internal: true
-    vars:
-      CONFIG_FILE: "settings.json"
-      CONFIG_SOURCE_PATH: "dotfiles/zed"
-      CONFIG_DEST_PATH: "$HOME/AppData/Roaming/Zed"
-      CONFIG_SOURCE_FILE: '{{ osClean (list .CONFIG_SOURCE_PATH .CONFIG_FILE | join "/")}}'
-      CONFIG_DEST_FILE: '{{ osClean (list .CONFIG_DEST_PATH .CONFIG_FILE | join "/")}}'
-    cmds:
-      - |
-        if [ ! -d "{{ .CONFIG_DEST_PATH }}" ]; then
-          mkdir -p "{{ .CONFIG_DEST_PATH }}"
-        fi
-        {{ if .UNATTENDED }}
-        {{ .gum_info }} "Unattended mode enabled, skipping interactive configuration."
-        if [ ! -f "{{ .CONFIG_DEST_FILE }}" ]; then
-          cp "{{ .CONFIG_SOURCE_FILE }}" "{{ .CONFIG_DEST_FILE }}"
-          {{ .gum_ok }} "Configuration saved successfully."
-        else
-          {{ .gum_warn }} "Configuration already exist, skipping configuration."
-        fi
-        {{ else }}
-        if [ -f "{{ .CONFIG_DEST_FILE }}" ]; then
-          if ! gum confirm "Configuration already exist, overwrite?"; then
-            {{ .gum_warn }} "Configuration already exist, skipping configuration."
-            exit 0
-          fi
-        fi
-        if gum confirm "Do you want to configure Zed to use Microsoft Foundry?"; then
-          FOUNDRY_RESOURCE_NAME=$(gum input --placeholder "Enter your Microsoft Foundry Resource Name" --header "Microsoft Foundry Resource Name")
-          EDIT_PREDICTIONS_MODEL=$(gum input --placeholder "Enter your Edit Predictions Model (f.ex. Codestral-2501)" --header "Edit Predictions Model")
-          EDIT_PREDICTIONS_PROMPT_FORMAT=$(gum input --placeholder "Enter your Edit Predictions Prompt Format (f.ex. codestral)" --header "Edit Predictions Prompt Format")
-          EDIT_PREDICTIONS_API_URL=$(gum input --placeholder "Enter your Edit Predictions API URL (f.ex. https://<serverless-endpoint>.<region>.models.ai.azure.com/v2/fim/completions)" --header "Edit Predictions FIM API URL")
-          export FOUNDRY_RESOURCE_NAME="$FOUNDRY_RESOURCE_NAME"
-          export EDIT_PREDICTIONS_MODEL="$EDIT_PREDICTIONS_MODEL"
-          export EDIT_PREDICTIONS_PROMPT_FORMAT="$EDIT_PREDICTIONS_PROMPT_FORMAT"
-          export EDIT_PREDICTIONS_API_URL="$EDIT_PREDICTIONS_API_URL"
-          gomplate -f "{{ .CONFIG_SOURCE_FILE }}.tmpl" -o "{{ .CONFIG_DEST_FILE }}"
-          {{ .gum_info }} " Remember to set these environment variables to your Foundry API KEY:"
-          {{ .gum_info }} "  - ZED_OPEN_AI_COMPATIBLE_EDIT_PREDICTION_API_KEY"
-          {{ .gum_info }} "  - FOUNDRY_ANTHROPIC_API_KEY"
-          {{ .gum_info }} "  - FOUNDRY_CHAT_API_KEY"
-          {{ .gum_info }} "  - FOUNDRY_RESPONSES_API_KEY"
-        else
-          cp "{{ .CONFIG_SOURCE_FILE }}" "{{ .CONFIG_DEST_FILE }}"
-        fi
-        {{ .gum_ok }} "✅ configuration successful."
-        {{ end }}
-
-  skills:
-    desc: "[ZED] Configure skills"
-    vars:
-      SLASH_COMMANDS_SOURCE_DIR: '{{ "dotfiles/opencode/skills" | osClean }}'
-      SLASH_COMMANDS_DEST_DIR: '{{ default "$HOME" (default (env "USERPROFILE") (env "HOME")) }}{{ "/.agents/skills" | osClean }}'
-    dir: "{{ .SLASH_COMMANDS_SOURCE_DIR }}"
-    sources:
-        - "**/*.md"
-    method: none
-    cmds:
-      - |-
-          if [ ! -d "{{ .SLASH_COMMANDS_DEST_DIR }}" ]; then
-            mkdir -p "{{ .SLASH_COMMANDS_DEST_DIR }}"
-          fi
-      - for: sources
-        cmd: |-
-            {{- $dest_path:=osDir .ITEM }}
-            {{- if ne $dest_path "skills" -}}
-            mkdir -p "{{ joinPath .SLASH_COMMANDS_DEST_DIR $dest_path }}"
-            {{- end }}
-            cp "{{ .ITEM }}" "{{joinPath .SLASH_COMMANDS_DEST_DIR .ITEM }}"
-      - >
-        {{ .gum_ok }} "✅ skills configuration successful."
-
   agents:
-    desc: "[ZED] Configure global AGENTS.md"
+    taskfile: ../lib/agents.yaml
+    flatten: false
     vars:
-      CONFIG_SOURCE_PATH: "dotfiles/zed"
-      CONFIG_DEST_PATH: '{{ if eq OS "windows" }}$HOME/AppData/Roaming/Zed{{ else }}$HOME/.config/Zed{{ end }}'
-    dir: "{{ .CONFIG_SOURCE_PATH }}"
-    sources:
-      - AGENTS.md
-    method: none
-    cmds:
-      - |-
-          if [ ! -d "{{ .CONFIG_DEST_PATH }}" ]; then
-            mkdir -p "{{ .CONFIG_DEST_PATH }}"
-          fi
-      - for: sources
-        cmd: |-
-            {{- $dest_path:=osDir .ITEM }}
-            {{- if ne $dest_path "Zed" -}}
-            mkdir -p "{{ joinPath .CONFIG_DEST_PATH $dest_path }}"
-            {{- end }}
-            cp "{{ .ITEM }}" "{{joinPath .CONFIG_DEST_PATH .ITEM }}"
-      - >
-        {{ .gum_ok }} "✅ agents configuration successful."
-
-  configure:
-    desc: "[ZED] ⚙️  Configure Zed editor"
-    silent: true
-    cmds:
-      - task: configure:windows
-      - task: skills
-      - task: agents
-      - task: global:agents
-
-  config:build:
-    desc: "[ZED] Build Zed settings"
+      CONFIG_PATH: >-
+        {{ .OS_HOME }}/{{ if eq OS "windows" }}AppData/Roaming/Zed{{ else }}.config/Zed{{ end }}
+      APP: zed
+      #NO_AGENTS_MD: false                                  # when true, skips configuring Zed's AGENTS.md
+      #AGENTS_MD: ~/.config/Zed/AGENTS.md                   # optional, defaults to {{ .CONFIG_PATH }}
+      #SOURCE_AGENTS_MD: dotfiles/agents/AGENTS.md          # optional, defaults to dotfiles/agents/AGENTS.MD
+      NO_SKILLS: true                                       # Zed loads skills from ~/.agents
+      #SKILLS_PATH: ~/.config/Zed/skills                    # optional, defaults to {{ .CONFIG_PATH }}/skills
+      #SOURCE_SKILLS_PATH: dotfiles/agents/skills           # optional, defaults to dotfiles/agents/skills
+  app:
+    taskfile: ../lib/app/scoop.yaml
+    flatten: true
     vars:
-      BASE: settings_base.json
+      APP: zed
+      NAME: Zed editor
+  settings:
+    taskfile: ../lib/json-settings.yaml
+    vars:
+      APP: zed
+      NAME: Zed editor
+      CONFIG_PATH: >-
+        {{ .OS_HOME }}/{{ if eq OS "windows" }}AppData/Roaming/Zed{{ else }}.config/Zed{{ end }}
+      BASE: dotfiles/zed/settings_base.json
       OVERRIDES:
         - settings_override_preferences.json
         - settings_override_agents.json
         - settings_override_language_models.json
         - settings_override_mcp_servers.json
       TO: settings.json
-      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
-      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/AppData/Roaming/Zed") .CONFIG_PATH) | replace "\\" "/" }}'
-      SETTINGS_BACKUP:
-        sh: echo settings-`date '+%Y-%m-%d-%H-%M'`-$$.json
-    preconditions:
-      - sh: test -d '{{ .CONFIG_PATH }}'
-        msg: 'path does not exist: {{ .CONFIG_PATH }}'
-      - sh: test ! -f '{{ .CONFIG_PATH }}/{{ .CONFIG_PATH }}'
-        msg: 'would overwrite existing backup: {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}'
+
+tasks:
+  default:
+    - task --list --taskfile apps/zed.yaml
+
+  configure:
+    desc: "[ZED] ⚙️  Configure Zed editor"
+    silent: true
     cmds:
-      - |
-        cp {{ .CONFIG_PATH }}/{{ .TO }} {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}
-        {{- range .OVERRIDES }}
-        if ! test -f "{{ $.CONFIG_PATH }}/{{ . }}"; then
-          echo "WARN: '{{ . }}' does not exist, creating empty override..."
-          echo '{}' > "{{ $.CONFIG_PATH }}/{{ . }}"
-        fi
-        {{- end }}
-        jq -s 'reduce .[] as $obj ({}; . * $obj)' dotfiles/zed/{{ .BASE }} {{ range .OVERRIDES }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
-        {{ .gum_ok }} "✅ configuration successful."
+      - task: settings:build
+      - task: agents:rules
+      - task: agents:skills
+      - task: agents:global

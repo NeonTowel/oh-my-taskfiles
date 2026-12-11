@@ -77,6 +77,16 @@ search. Never skip step 6 or 8.
   - Preserve existing features.
   - Match patterns.
   - No surprises.
+- **Tool failures**
+  - Never create or modify files through the terminal: interpreters (`python -c`, `node -e`,
+    `perl -pi`), heredocs or here-strings, `sed -i`, redirects into files, `tee`,
+    `Set-Content`, `Out-File`, `[IO.File]::Write*`. Same on Windows, WSL and SSH remotes.
+  - Never read source files through the terminal (`cat`, `sed -n`, `head`, `Get-Content`,
+    recursive `grep`). Use `read_file`, `grep`, `find_path` or `tokensave` tools.
+  - If `edit_file`, `write_file` or an MCP edit tool fails, retry once with a corrected input.
+    If it fails again, stop and report the tool name, the input and the exact error to the
+    user. Do not work around it.
+  - A denied terminal command is a stop signal, not a puzzle. Report it; do not rephrase it.
 - **Resume**
   - "continue" / "resume": pick up at the last unchecked todo. No amnesia.
 - **Reversibility**

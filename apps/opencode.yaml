@@ -1,7 +1,39 @@
 version: "3"
 
 includes:
-  global: ../lib/agents.yaml
+  agents:
+    taskfile: ../lib/agents.yaml
+    flatten: false
+    vars:
+      CONFIG_PATH: '{{ .OS_HOME }}/.config/opencode'
+      APP: opencode
+      NAME: OpenCode
+      #NO_AGENTS_MD: false                                  # when true, skips configuring OpenCode's AGENTS.md
+      #AGENTS_MD: ~/.config/opencode/AGENTS.md              # optional, defaults to {{ .CONFIG_PATH }}
+      #SOURCE_AGENTS_MD: dotfiles/agents/AGENTS.md          # optional, defaults to dotfiles/agents/AGENTS.MD
+      #NO_SKILLS: false                                     # when true, skips configuring OpenCode skills
+      #SKILLS_PATH: ~/.config/opencode/skills               # optional, defaults to {{ .CONFIG_PATH }}/skills
+      #SOURCE_SKILLS_PATH: dotfiles/agents/skills           # optional, defaults to dotfiles/agents/skills
+  scoop:
+    taskfile: ../lib/app/scoop.yaml
+    flatten: false
+    internal: true
+    vars:
+      APP: opencode2
+      NAME: OpenCode
+  settings:
+    taskfile: ../lib/json-settings.yaml
+    vars:
+      APP: opencode
+      NAME: OpenCode
+      CONFIG_PATH: '{{ .OS_HOME }}/.config/opencode'
+      BASE: dotfiles/opencode/opencode_base.json
+      OVERRIDES:
+        - opencode_override_preferences.json
+        - opencode_override_agents.json
+        - opencode_override_providers.json
+        - opencode_override_mcp_servers.json
+      TO: opencode.json
 
 tasks:
   default:
@@ -27,47 +59,34 @@ tasks:
         echo "Updating OpenCode..."
         opencode upgrade
       - >-
-        {{ .gum_ok }} "✅ OpenCode upgrade successful."
-
-  install:windows:
-    internal: true
-    platforms: [windows]
-    cmds:
-      - task: ::scoop:versions-install
-        vars:
-            APP: "opencode2"
+        {{ .gum_ok }} "✅  OpenCode upgrade successful."
 
   update:windows:
     internal: true
     platforms: [windows]
-    preconditions:
-      - sh: command -v opencode >/dev/null 2>&1
-        msg: command 'opencode' not found
     cmds:
-      - task: ::scoop:update
-        vars:
-          APP: "opencode2"
+      - task: scoop:update
 
   install:
     desc: "[OPENCODE] ✨ Install OpenCode cli"
     silent: true
     cmds:
-      - task: install:windows
+      - task: scoop:install
         platforms: [windows]
       - task: install:linux
         platforms: [linux]
       - task: configure
+        platforms: [linux,darwin]
 
   update:
     aliases: [upgrade]
     desc: "[OPENCODE] Update OpenCode"
     silent: true
     cmds:
-      - task: update:windows
+      - task: scoop:update
         platforms: [windows]
       - task: update:linux
         platforms: [linux]
-      - task: configure
 
   configure:
     desc: "[OPENCODE] ⚙️  Configure OpenCode"
@@ -80,86 +99,45 @@ tasks:
           mkdir -p "{{ .DEST_PATH }}"
         fi
         cp dotfiles/opencode/tui.json '{{ .DEST_PATH }}/tui.json'
-        {{ .gum_ok }} "✅ OpenCode tui configuration successful."
-      - task: configure:settings
-      - task: configure:agent-rules
-      - task: configure:agent-skills
-      - task: global:agents
-
-  configure:agent-rules:
-    desc: "[OPENCODE] Configure OpenCode AGENTS.md rules"
-    vars:
-      DEST_PATH: '{{ printf "%s/%s" (default "$HOME" (default (env "USERPROFILE") (env "HOME"))) "/.config/opencode" | osClean | replace "\\" "/" }}'
-      SOURCE: dotfiles/agents/AGENTS.md
-    preconditions:
-      - sh: test -f '{{ .SOURCE }}'
-        msg: 'source file not found: {{ .SOURCE }}'
-    cmds:
-      - |-
-        set -e
-        if [ ! -d "{{ .DEST_PATH }}" ]; then
-          mkdir -p "{{ .DEST_PATH }}"
-        fi
-        cp "{{ .SOURCE }}" "{{ .DEST_PATH }}/{{ .SOURCE | base }}"
-        {{ .gum_ok }} "✅ OpenCode AGENTS.md configuration successful."
-
-  configure:agent-skills:
-    desc: "[OPENCODE] Configure OpenCode agent skills"
-    vars:
-      SOURCE_PATH: '{{ "dotfiles/agents/skills" | osClean }}'
-      DEST_PATH: '{{ default "$HOME" (default (env "USERPROFILE") (env "HOME")) }}{{ "/.config/opencode/skills" | osClean }}'
-    dir: "{{ .SOURCE_PATH }}"
-    sources:
-      - "**/*.md"
-    method: none
-    cmds:
-      - |-
-        if [ ! -d "{{ .DEST_PATH }}" ]; then
-          mkdir -p "{{ .DEST_PATH }}"
-        fi
-      - for: sources
-        cmd: |-
-          {{- $dest_path:=osDir .ITEM }}
-          {{- if ne $dest_path "skills" -}}
-          mkdir -p "{{ joinPath .DEST_PATH $dest_path }}"
-          {{- end }}
-          cp "{{ .ITEM }}" "{{joinPath .DEST_PATH .ITEM }}"
-      - >-
-        {{ .gum_ok }} "✅ OpenCode skills configuration successful."
-
-  configure:settings:
-    desc: "[OPENCODE] Configure OpenCode settings with optional local overrides"
-    vars:
-      BASE: opencode_base.json
-      OVERRIDES:
-        - opencode_override_preferences.json
-        - opencode_override_agents.json
-        - opencode_override_providers.json
-        - opencode_override_mcp_servers.json
-      TO: opencode.json
-      USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
-      CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.config/opencode") .CONFIG_PATH) | replace "\\" "/" }}'
-      SETTINGS_BACKUP:
-        sh: echo opencode-`date '+%Y-%m-%d-%H-%M'`-$$.json
-    preconditions:
-      - sh: test -d '{{ .CONFIG_PATH }}'
-        msg: 'path does not exist: {{ .CONFIG_PATH }}'
-      - sh: test ! -f '{{ .CONFIG_PATH }}/{{ .CONFIG_PATH }}'
-        msg: 'would overwrite existing backup: {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}'
-    cmds:
-      - |
-        if test -f '{{ .CONFIG_PATH }}/{{ .TO }}'; then
-          cp {{ .CONFIG_PATH }}/{{ .TO }} {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}
-        fi
-        {{- range .OVERRIDES }}
-        if ! test -f "{{ $.CONFIG_PATH }}/{{ . }}"; then
-          echo "WARN: '{{ . }}' does not exist, creating empty override..."
-          echo '{}' > "{{ $.CONFIG_PATH }}/{{ . }}"
-        fi
-        {{- end }}
-        jq -s 'reduce .[] as $obj ({}; . * $obj)' dotfiles/opencode/{{ .BASE }} {{ range .OVERRIDES }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
-      - >-
-        {{ .gum_ok }} "✅ OpenCode configuration successful."
+        {{ .gum_ok }} "✅  OpenCode tui configuration successful."
+      - task: settings:build
+      - task: agents:rules
+      - task: agents:skills
+      - task: agents:global
+#
+#   configure:settings:
+#     desc: "[OPENCODE] Configure OpenCode settings with optional local overrides"
+#     vars:
+#       BASE: opencode_base.json
+#       OVERRIDES:
+#         - opencode_override_preferences.json
+#         - opencode_override_agents.json
+#         - opencode_override_providers.json
+#         - opencode_override_mcp_servers.json
+#       TO: opencode.json
+#       USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
+#       CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.config/opencode") .CONFIG_PATH) | replace "\\" "/" }}'
+#       SETTINGS_BACKUP:
+#         sh: echo opencode-`date '+%Y-%m-%d-%H-%M'`-$$.json
+#     preconditions:
+#       - sh: test -d '{{ .CONFIG_PATH }}'
+#         msg: 'path does not exist: {{ .CONFIG_PATH }}'
+#       - sh: test ! -f '{{ .CONFIG_PATH }}/{{ .CONFIG_PATH }}'
+#         msg: 'would overwrite existing backup: {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}'
+#     cmds:
+#       - |
+#         if test -f '{{ .CONFIG_PATH }}/{{ .TO }}'; then
+#           cp {{ .CONFIG_PATH }}/{{ .TO }} {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}
+#         fi
+#         {{- range .OVERRIDES }}
+#         if ! test -f "{{ $.CONFIG_PATH }}/{{ . }}"; then
+#           echo "WARN: '{{ . }}' does not exist, creating empty override..."
+#           echo '{}' > "{{ $.CONFIG_PATH }}/{{ . }}"
+#         fi
+#         {{- end }}
+#         jq -s 'reduce .[] as $obj ({}; . * $obj)' dotfiles/opencode/{{ .BASE }} {{ range .OVERRIDES }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
+#       - >-
+#         {{ .gum_ok }} "✅ OpenCode configuration successful."
 
   agents:probe:*:
     internal: true

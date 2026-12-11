@@ -1,11 +1,11 @@
 version: '3'
 
 tasks:
-  agents:
+  global:
     desc: '[AGENTS] Configure global AGENTS.md and skills (~/.agents)'
     vars:
-      SOURCE_DIR: '{{ "dotfiles/agents" | osClean | replace "\\" "/" }}'
-      DEST_DIR: '{{ printf "%s/%s" (default "$HOME" (default (env "USERPROFILE") (env "HOME"))) "/.agents" | osClean }}'
+      SOURCE_DIR: '{{ printf "%s/%s" .ROOT_DIR "dotfiles/agents" }}'
+      DEST_DIR: '{{ printf "%s/%s" .OS_HOME ".agents" }}'
     dir: "{{ .SOURCE_DIR }}"
     sources:
         - "**/*.md"
@@ -23,4 +23,61 @@ tasks:
             {{- end }}
             cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
       - >-
-        {{ .gum_ok }} "✅ Global AGENTS.md and skills configuration successful."
+        {{ .gum_ok }} "✅  Global AGENTS.md and skills configuration successful."
+
+  # editor / local specific
+  ensure:config-path:
+    internal: true
+    run: once
+    requires:
+      vars: [CONFIG_PATH]
+    preconditions:
+      - sh: test -n '{{ .CONFIG_PATH }}'
+        msg: 'CONFIG_PATH not set'
+
+  rules:
+    if: '{{ ne .NO_AGENTS_MD true }}'
+    desc: '{{ default "" (default (printf "[%s] " (.APP | upper)) .HELP_PREFIX) }}Configure AGENTS.md rules'
+    deps: ['ensure:config-path']
+    vars:
+      SOURCE: '{{ default "dotfiles/agents/AGENTS.md" .SOURCE_AGENTS_MD }}'
+      DEST_PATH: '{{ default .CONFIG_PATH .AGENTS_MD }}'
+    dir: '{{ .ROOT_DIR }}'
+    requires:
+      vars: [APP, CONFIG_PATH]
+    preconditions:
+      - sh: test -f '{{ .SOURCE }}'
+        msg: 'source file not found: {{ .SOURCE }}'
+    cmds:
+      - |
+        if [ ! -d "{{ .DEST_PATH }}" ]; then
+          mkdir -p "{{ .DEST_PATH }}"
+        fi
+        cp "{{ .SOURCE }}" "{{ .DEST_PATH }}/{{ .SOURCE | base }}"
+        {{ .gum_ok }} "✅  AGENTS.md configuration successful."
+
+  skills:
+    if: '{{ ne .NO_SKILLS true }}'
+    desc: '{{ default "" (default (printf "[%s] " (.APP | upper)) .HELP_PREFIX) }}Configure skills'
+    deps: ['ensure:config-path']
+    vars:
+      SOURCE_PATH: '{{ default "dotfiles/agents/skills" .SOURCE_SKILLS_PATH }}'
+      DEST_PATH: '{{ default (printf "%s/skills" .CONFIG_PATH) .SKILLS_PATH }}'
+    dir: "{{ .ROOT_DIR }}"
+    sources:
+      - "{{ .SOURCE_PATH }}/**/*.md"
+    method: none
+    cmds:
+      - |-
+        if [ ! -d "{{ .DEST_PATH  }}" ]; then
+          mkdir -p "{{ .DEST_PATH }}"
+        fi
+      - for: sources
+        cmd: |-
+          {{- $dest_path:=osDir .ITEM }}
+          {{- if ne $dest_path "skills" -}}
+          mkdir -p "{{ joinPath .DEST_PATH $dest_path }}"
+          {{- end }}
+          cp "{{ .ITEM }}" "{{joinPath .DEST_PATH .ITEM }}"
+      - >-
+        {{ .gum_ok }} "✅  skills configuration successful."

@@ -1,0 +1,50 @@
+version: '3'
+# Build json files from base and overlays.
+# Designed to be used with apps and tools that use json settings.
+# Empty local override *.json-files are created, if missing.
+
+tasks:
+  ensure:jq:
+    internal: true
+    silent: true
+    run: once
+    preconditions:
+      - sh: command -v jq
+        msg: command 'jq' not found
+
+  build:
+    desc: '{{ default "" (default (printf "[%s] " (.APP | upper)) .HELP_PREFIX) }}Configure {{ if .NAME }}{{ .NAME }} {{ end }}settings with optional local overrides'
+    deps: ['ensure:jq']
+    dir: '{{ .ROOT_DIR }}'
+    requires:
+      vars: [APP, CONFIG_PATH, BASE, TO]
+    vars:
+      BACKUP: '{{ printf "%s-%s%s" (.TO | trimSuffix (ext .TO)) (now | date "02-01-2006-15-04-05-00") (ext .TO)}}'
+    preconditions:
+      - sh: test -n '{{ .TO }}'
+        msg: 'TO not set'
+      - sh: test -n '{{ .CONFIG_PATH }}'
+        msg: 'CONFIG_PATH not set'
+      - sh: test ! -f '{{ .CONFIG_PATH }}/{{ .BACKUP }}'
+        msg: '{{ .CONFIG_PATH }}/{{ .BACKUP }}: would overwrite existing backup!'
+      - sh: test -f '{{ .BASE }}'
+        msg: 'BASE does not exist: {{ .BASE }}'
+    cmds:
+      - |
+        cp {{ .CONFIG_PATH }}/{{ .TO }} {{ .CONFIG_PATH }}/{{ .BACKUP }}
+        {{- $overrides := list}}
+        {{- if .OVERRIDES }}
+        {{- if kindIs "slice" .OVERRIDES }}
+        {{- $overrides = .OVERRIDES }}
+        {{- else }}
+        {{- $overrides = append $overrides .OVERRIDES }}
+        {{- end }}
+        {{- end }}
+        {{- range $overrides }}
+        if ! test -f "{{ $.CONFIG_PATH }}/{{ . }}"; then
+          echo "WARN: '{{ . }}' does not exist, creating empty override..."
+          echo '{}' > "{{ $.CONFIG_PATH }}/{{ . }}"
+        fi
+        {{- end }}
+        jq -s 'reduce .[] as $obj ({}; . * $obj)' {{ .BASE }} {{ if .OVERRIDES }}{{ range $overrides }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}{{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
+        {{ .gum_ok }} "✅  {{ default .APP .NAME }} configuration successful."
