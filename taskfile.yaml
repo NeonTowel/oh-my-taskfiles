@@ -4,6 +4,14 @@ silent: true
 
 # global vars
 vars:
+  OS_HOME: >-
+    {{- if eq OS "windows" }}
+    {{- default (env "USERPROFILE") (env "HOME") | expandenv | osClean | replace "\\" "/" }}
+    {{- else if env "HOME" }}
+    {{- env "HOME" | expandenv | osClean | replace "\\" "/" }}
+    {{- else }}
+    {{- fail "HOME env var not set! See root taskfile.yaml for OS_HOME definition troubleshooting." }}
+    {{- end }}
   WITTY_PHRASES:
     - "You forget a thousand things every day. This isn't one of them. Probably."
     - "Connecting to AGI (please hold your existential dread)"
@@ -37,6 +45,9 @@ vars:
     - "Searching for meaning in a pile of floats"
     - "Preparing vaguely helpful insights"
   WITTY_PHRASE: "{{ index .WITTY_PHRASES (randInt 0 (len .WITTY_PHRASES)) }}"
+
+env:
+  OS_HOME: '{{ .OS_HOME }}'
 
 includes:
   tools: tools.yaml
