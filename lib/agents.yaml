@@ -4,24 +4,23 @@ tasks:
   global:
     desc: '[AGENTS] Configure global AGENTS.md and skills (~/.agents)'
     vars:
-      SOURCE_DIR: '{{ printf "%s/%s" .ROOT_DIR "dotfiles/agents" }}'
       DEST_DIR: '{{ printf "%s/%s" .OS_HOME ".agents" }}'
-    dir: "{{ .SOURCE_DIR }}"
+    dir: '{{ .ROOT_DIR }}/dotfiles/agents'
     sources:
-        - "**/*.md"
+      - '**/*.md'
     method: none
     cmds:
       - |-
-          if [ ! -d "{{ .DEST_DIR }}" ]; then
-            mkdir -p "{{ .DEST_DIR }}"
-          fi
+        if [ ! -d "{{ .DEST_DIR }}" ]; then
+          mkdir -p "{{ .DEST_DIR }}"
+        fi
       - for: sources
         cmd: |-
-            {{- $dest_path:=osDir .ITEM }}
-            {{- if ne $dest_path "." }}
-            mkdir -p "{{ joinPath .DEST_DIR $dest_path | replace "\\" "/" }}"
-            {{- end }}
-            cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
+          {{- $dest_path:=osDir .ITEM }}
+          {{- if ne $dest_path "." }}
+          mkdir -p "{{ joinPath .DEST_DIR $dest_path | replace "\\" "/" }}"
+          {{- end }}
+          cp "{{ .ITEM }}" "{{joinPath .DEST_DIR .ITEM | replace "\\" "/" }}"
       - >-
         {{ .gum_ok }} "✅  Global AGENTS.md and skills configuration successful."
 
@@ -61,11 +60,10 @@ tasks:
     desc: '{{ default "" (default (printf "[%s] " (.APP | upper)) .HELP_PREFIX) }}Configure skills'
     deps: ['ensure:config-path']
     vars:
-      SOURCE_PATH: '{{ default "dotfiles/agents/skills" .SOURCE_SKILLS_PATH }}'
       DEST_PATH: '{{ default (printf "%s/skills" .CONFIG_PATH) .SKILLS_PATH }}'
-    dir: "{{ .ROOT_DIR }}"
+    dir: '{{ default (printf "%s/%s" .ROOT_DIR "dotfiles/agents/skills") .SOURCE_SKILLS_PATH }}'
     sources:
-      - "{{ .SOURCE_PATH }}/**/*.md"
+      - "**/*.md"
     method: none
     cmds:
       - |-
