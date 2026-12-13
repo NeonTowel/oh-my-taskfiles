@@ -44,6 +44,12 @@ if [ -f "$HOME/google-cloud-sdk/completion.zsh.inc" ]; then
   source "$HOME/google-cloud-sdk/completion.zsh.inc"
 fi
 
+# difftastic configuration
+if command -v difft &> /dev/null; then
+  alias diff='difft'
+  alias difff='/usr/sbin/diff'
+fi
+
 # Direnv configuration
 if command -v direnv &> /dev/null; then
   eval "$(direnv hook zsh)"
