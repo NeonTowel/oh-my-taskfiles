@@ -35,6 +35,10 @@ fi
 alias gl='git log --graph --pretty=format:"%C(white)%s%Creset" --abbrev-commit'
 alias gll='git log --graph --decorate --pretty=oneline --abbrev-commit'
 alias gs='git status --renames'
+# Custom Git taskfile helper, if one exists
+if [ -f "$HOME/git/taskfile.yaml" ]; then
+  alias gitt='task -t ~/git/taskfile.yaml'
+fi
 
 # Google Cloud SDK
 if [ -f "$HOME/google-cloud-sdk/path.zsh.inc" ]; then
