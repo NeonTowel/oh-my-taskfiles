@@ -69,7 +69,9 @@ function deduplicate-path() {
 
 $global:__COMMANDS = @{}
 @('omt', 'which', 'lsd', 'bat', 'fnm', 'pnpm', 'direnv', 'starship', 'task', 'awesome-git', 'helix', 'claude') | ForEach-Object {
-    $global:__COMMANDS[$_] = [bool](Get-Command -Name $_ -CommandType Application -ErrorAction SilentlyContinue)
+  $global:__COMMANDS[$_] = @($ExecutionContext.InvokeCommand.GetCommands(
+      $_, [System.Management.Automation.CommandTypes]::Application, $false
+    )).Count -gt 0
 }
 
 $global:__PATHS = @{}
@@ -159,10 +161,12 @@ if ($global:__COMMANDS['direnv']) {
     }
 }
 
-if ($global:__COMMANDS['starship'] && $env:TERM -ne "dumb") {
-    $starshipVersion = (starship --version 2>$null)
-    $starshipCache = Get-CachedScript -Command 'starship' -Arguments @('init', 'powershell') -CacheName 'starship-init' -VersionCheck $starshipVersion
-    . $starshipCache
+if ($global:__COMMANDS['starship'] -and ($env:TERM -ne 'dumb'))
+{
+  $starshipCache = Get-CachedScript -Command 'starship' `
+      -Arguments @('init', 'powershell', '--print-full-init') `
+      -CacheName 'starship-full-init'
+  . $starshipCache
 }
 
 if ($global:__COMMANDS['task']) {
