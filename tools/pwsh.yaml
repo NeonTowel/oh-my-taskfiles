@@ -57,3 +57,10 @@ tasks:
         platforms: [windows]
       - task: install:linux
         platforms: [linux]
+
+  configure:
+    silent: true
+    desc: "[PWSH] ⚙️  Configure PowerShell"
+    cmds:
+      - task: configure:windows
+        platforms: [windows]
