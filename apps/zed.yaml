@@ -11,7 +11,7 @@ includes:
       #NO_AGENTS_MD: false                                  # when true, skips configuring Zed's AGENTS.md
       #AGENTS_MD: ~/.config/Zed/AGENTS.md                   # optional, defaults to {{ .CONFIG_PATH }}
       #SOURCE_AGENTS_MD: dotfiles/agents/AGENTS.md          # optional, defaults to dotfiles/agents/AGENTS.MD
-      NO_SKILLS: true                                       # Zed loads skills from ~/.agents
+      NO_SKILLS: true # Zed loads skills from ~/.agents
       #SKILLS_PATH: ~/.config/Zed/skills                    # optional, defaults to {{ .CONFIG_PATH }}/skills
       #SOURCE_SKILLS_PATH: dotfiles/agents/skills           # optional, defaults to dotfiles/agents/skills
   app:
@@ -38,6 +38,31 @@ includes:
 tasks:
   default:
     - task --list --taskfile apps/zed.yaml
+
+  settings:preview:
+    desc: "[ZED] 👀  Preview Zed editor config changes"
+    silent: true
+    vars:
+      DIFFT_args: "--strip-cr on"
+      DIFF:
+        sh: command -v difft >/dev/null && echo "difft {{ .DIFFT_ARGS }}" || echo "diff"
+      CONFIG_PATH: >-
+        {{ .OS_HOME }}/{{ if eq OS "windows" }}AppData/Roaming/Zed{{ else }}.config/Zed{{ end }}
+      PREVIEW: settings_preview.json
+      TO: settings.json
+    preconditions:
+      - sh: test -n '{{ .DIFF }}'
+        msg: DIFF not set! unable to find either 'difft' or 'diff' commands
+      - sh: command -v {{ .DIFF }} 2>/dev/null
+        msg: command '{{ .DIFF }}' not found! it is required for config preview.
+    cmds:
+      - task: settings:build
+        vars:
+          TO: "{{ .PREVIEW }}"
+          SKIP_BACKUP: true
+          SILENT: true
+      - >-
+        {{ .DIFF }} {{ printf "%s/%s" .CONFIG_PATH .TO | squote }} {{ printf "%s/%s" .CONFIG_PATH .PREVIEW | squote}}
 
   configure:
     desc: "[ZED] ⚙️  Configure Zed editor"

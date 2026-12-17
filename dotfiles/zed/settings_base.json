@@ -1,4 +1,6 @@
 {
+  "show_edit_predictions": false,
+  "proxy": "",
   "file_finder": {
     "include_ignored": "smart"
   },
@@ -46,10 +48,7 @@
     "dark": "Catppuccin Macchiato"
   },
   "text_rendering_mode": "platform_default",
-  "markdown_preview_font_family": "SN Pro",
   "soft_wrap": "none",
-  "markdown_preview_code_font_family": "Red Hat Mono",
-  "markdown_preview_font_size": 20.0,
   "cursor_shape": "block",
   "cli_default_open_behavior": "existing_window",
   "tab_size": 2,
@@ -182,6 +181,9 @@
   "auto_update": false,
   "colorize_brackets": true,
   "markdown_preview": {
+    "code_font_family": "Red Hat Mono",
+    "font_family": "SN Pro",
+    "font_size": 20.0,
     "max_width": 1200.0,
     "limit_content_width": true
   },
