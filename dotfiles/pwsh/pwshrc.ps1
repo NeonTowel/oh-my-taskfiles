@@ -73,7 +73,7 @@ function deduplicate-path() {
 }
 
 $global:__COMMANDS = @{}
-@('omt', 'which', 'lsd', 'bat', 'fnm', 'pnpm', 'direnv', 'starship', 'task', 'awesome-git', 'helix', 'claude') | ForEach-Object {
+@('omt', 'fresh', 'which', 'lsd', 'bat', 'fnm', 'pnpm', 'direnv', 'starship', 'task', 'awesome-git', 'helix', 'claude') | ForEach-Object {
   $global:__COMMANDS[$_] = @($ExecutionContext.InvokeCommand.GetCommands(
       $_, [System.Management.Automation.CommandTypes]::Application, $false
     )).Count -gt 0
@@ -140,6 +140,10 @@ if ($global:__PATHS['gcloud_completion']) {
         }
         & (Get-Command -Name gcloud -CommandType Application) @args
     }
+}
+
+if ($global:__COMMANDS['fresh']) {
+  $env:EDITOR = "fresh"
 }
 
 if ($global:__COMMANDS['direnv']) {
