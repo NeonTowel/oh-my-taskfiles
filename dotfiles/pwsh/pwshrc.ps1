@@ -1,5 +1,10 @@
 $global:PWSH_PROFILE_START = Get-Date
 
+if (-not $env:HOME)
+{
+  $env:HOME = $env:USERPROFILE
+}
+
 $global:PWSH_CACHE_DIR = "$HOME\.cache\pwsh"
 $global:PWSH_CACHE_VERSION = "1.0"
 
@@ -77,6 +82,7 @@ $global:__COMMANDS = @{}
 $global:__PATHS = @{}
 @(
     @{Key='omt'; Path="$HOME\.omt\taskfile.yaml"},
+    @{Key='task_global'; Path="$HOME\taskfile.yaml"},
     @{Key='gcloud_path'; Path="$HOME\google-cloud-sdk\path.ps1"},
     @{Key='gcloud_completion'; Path="$HOME\google-cloud-sdk\completion.ps1"},
     @{Key='go_bin'; Path="C:\usr\local\go\bin"},
@@ -170,8 +176,13 @@ if ($global:__COMMANDS['starship'] -and ($env:TERM -ne 'dumb'))
 }
 
 if ($global:__COMMANDS['task']) {
-    $taskCache = Get-CachedScript -Command 'task' -Arguments @('--completion', 'powershell') -CacheName 'task-completion'
-    . $taskCache
+  if ($global:__PATHS['task_global']) {
+    function tsk {
+      task -g $args
+    }
+  }
+  $taskCache = Get-CachedScript -Command 'task' -Arguments @('--completion', 'powershell') -CacheName 'task-completion'
+  . $taskCache
 }
 
 if ($global:__PATHS['go_bin']) {
