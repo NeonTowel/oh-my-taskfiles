@@ -8,17 +8,7 @@ includes:
       HELP_PREFIX: "[SVU] ✨  "
       REPO: caarlos0/svu
       DOWNLOAD: svu_*_%OS_%ARCH.%EXT
-      # DOWNLOAD:
-      #   map:
-      #     linux: "svu_*_linux_amd64.tar.gz"
-      #     darwin: "svu_*_darwin_all.tar.gz"
-      #     windows: "svu_*_windows_amd64.zip"
       BINARY: svu
-      # BINARY:
-      #   map:
-      #     linux: "**/svu"
-      #     darwin: "**/svu"
-      #     windows: "**/svu.exe"
       BINARY_PATH: "$HOME/bin"
 
 tasks:

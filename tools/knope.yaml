@@ -16,11 +16,6 @@ includes:
           windows: knope-x86_64-pc-windows-msvc.tgz
       TAR_HAS_SUBFOLDER: true
       BINARY: knope
-      # BINARY:
-      #   map:
-      #     linux: "**/knope"
-      #     darwin: "**/knope"
-      #     windows: "**/knope.exe"
       BINARY_PATH: "$HOME/bin"
 
 tasks:
