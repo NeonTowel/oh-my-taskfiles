@@ -21,6 +21,7 @@ includes:
   fresh: tools/fresh.yaml
   fzf: tools/fzf.yaml
   gcloud: tools/gcloud.yaml
+  git-cliff: tools/git-cliff.yaml
   github: tools/github.yaml
   glazewm: tools/glazewm.yaml
   glow: tools/glow.yaml
@@ -30,6 +31,7 @@ includes:
   helix: tools/helix.yaml
   jq: tools/jq.yaml
   k8s: tools/k8s.yaml
+  knope: tools/knope.yaml
   lazygit: tools/lazygit.yaml
   llmtrim: tools/llmtrim.yaml
   lsd: tools/lsd.yaml
@@ -45,6 +47,7 @@ includes:
   rtk: tools/rtk.yaml
   smallstep: tools/smallstep.yaml
   starship: tools/starship.yaml
+  svu: tools/svu.yaml
   task: tools/task.yaml
   tilt: tools/tilt.yaml
   tokensave: tools/tokensave.yaml

@@ -1,0 +1,21 @@
+version: "3"
+
+includes:
+  github:
+    flatten: true
+    taskfile: ../lib/github-cli.yaml
+    vars:
+      HELP_PREFIX: "[GIT-CLIFF] ✨  "
+      REPO: orhun/git-cliff
+      DOWNLOAD:
+        map:
+          linux: "git-cliff-*-x86_64-unknown-linux-gnu.tar.gz"
+          darwin: "git-cliff-*-x86_64-apple-darwin.tar.gz"
+          windows: "git-cliff-*-x86_64-pc-windows-msvc.zip"
+      TAR_HAS_SUBFOLDER: true
+      BINARY: git-cliff
+      BINARY_PATH: "$HOME/bin"
+
+tasks:
+  default:
+    - task --list --taskfile tools/git-cliff.yaml

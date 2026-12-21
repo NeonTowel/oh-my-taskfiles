@@ -1,0 +1,28 @@
+version: "3"
+
+includes:
+  github:
+    flatten: true
+    taskfile: ../lib/github-cli.yaml
+    vars:
+      HELP_PREFIX: "[KNOPE] ✨  "
+      REPO: knope-dev/knope
+      RESOLVE_VERSION: true
+      TAG_PREFIX: knope/v
+      DOWNLOAD:
+        map:
+          linux: knope-x86_64-unknown-linux-musl.tgz
+          darwin: knope-x86_64-apple-darwin.tgz
+          windows: knope-x86_64-pc-windows-msvc.tgz
+      TAR_HAS_SUBFOLDER: true
+      BINARY: knope
+      # BINARY:
+      #   map:
+      #     linux: "**/knope"
+      #     darwin: "**/knope"
+      #     windows: "**/knope.exe"
+      BINARY_PATH: "$HOME/bin"
+
+tasks:
+  default:
+    - task --list --taskfile tools/knope.yaml
