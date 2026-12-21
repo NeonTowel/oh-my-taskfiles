@@ -11,6 +11,7 @@ includes:
   btop: tools/btop.yaml
   bun: tools/bun.yaml
   caffeine: tools/caffeine.yaml
+  cargo-release: tools/cargo-release.yaml
   coreutils: tools/coreutils.yaml
   difft: tools/difft.yaml
   direnv: tools/direnv.yaml
