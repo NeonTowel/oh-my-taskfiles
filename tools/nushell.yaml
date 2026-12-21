@@ -34,13 +34,10 @@ tasks:
     platforms: [windows]
     cmds:
       - |
+        set -e
         if [ ! -d "$HOME\AppData\Roaming\nushell" ]; then
-          echo "Creating config directory in: $HOME\AppData\Roaming\nushell"
           mkdir -p "$HOME\AppData\Roaming\nushell"
         fi
-        echo "Copying config.nu to $HOME\AppData\Roaming\nushell\config.nu"
         cp dotfiles/nushell/config.nu "$HOME\AppData\Roaming\nushell\config.nu"
-        echo "config.nu has been copied to $HOME\AppData\Roaming\nushell\config.nu"
-        echo "Copying env.nu to $HOME\AppData\Roaming\nushell\env.nu"
         cp dotfiles/nushell/env.nu "$HOME\AppData\Roaming\nushell\env.nu"
-        echo "env.nu has been copied to $HOME\AppData\Roaming\nushell\env.nu"
+        {{ .gum_ok }} "✅  nushell configured successfully."

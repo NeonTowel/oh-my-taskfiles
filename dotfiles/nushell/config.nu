@@ -19,6 +19,7 @@ alias cls = clear
     [awesome-git "alias ag = awesome-git"]
     [kubectl "alias k = kubectl"]
     [helix "alias vim = helix"]
+    [task "alias tsk = task -g"]
 ]
 | where {|a| which $a.0 | is-not-empty }
 | each {|a| $a.1 }
