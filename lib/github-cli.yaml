@@ -1,0 +1,298 @@
+version: '3'
+
+tasks:
+
+  confirm:overwrite:
+    internal: true
+    silent: true
+    requires:
+      vars:
+        - BINARY_PATH
+        - EXECUTABLE
+    status:
+      - test ! -f "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}" -o "{{ or .UNATTENDED .FORCE }}" == "true"
+    cmds:
+      - cmd: |
+          if ! command -v gum >/dev/null 2>&1; then
+            {{ .gum_error }} " ⚠️  ERROR: command 'gum' not found, and we need it confirm executable overwrite."
+            exit 1
+          fi
+          if ! gum confirm "Overwrite existing executable '{{ .BINARY_PATH }}/{{ .EXECUTABLE }}'?"; then
+            {{ .gum_error }} "Executable overwrite not confirmed, aborting installation!"
+            exit 1
+          fi
+        if: '[ -f "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}" -a "{{ or .UNATTENDED (not (empty .FORCE)) }}" != "true" ]'
+
+  download:
+    internal: true
+    silent: true
+    requires:
+      vars:
+      - CACHE_ASSETS_DIR
+      - REPO
+      - ASSET
+      - CACHE_ASSET
+    preconditions:
+      - sh: test -n '{{ .ASSET }}'
+        msg: ASSET not set!
+      - sh: test -n '{{ .REPO }}'
+        msg: REPO not set!
+      - sh: test -n '{{ .CACHE_ASSETS_DIR }}'
+        msg: CACHE_ASSETS_DIR not set!
+      - sh: test -n '{{ .CACHE_ASSET }}'
+        msg: CACHE_ASSET not set!
+    cmds:
+      - |
+        {{- if .RESOLVE_VERSION }}
+        {{- if .TAG_PREFIX }}
+        tag_name=$(gh api "repos/{{ .REPO }}/releases?per_page=10" --jq \
+          "[ .[] | select(.draft | not) | select(.prerelease | not)
+                | select(.tag_name | startswith(\"{{ .TAG_PREFIX }}\")) ]
+           | first | .tag_name")
+        {{- else }}
+        tag_name=$(gh api repos/{{ .REPO }}/releases/latest --jq .tag_name)
+        {{- end }}
+        if [ -z "${tag_name}" ]; then
+          {{ .gum_error }} " ⚠️  ERROR: Failed to get latest release tag_name!"
+          exit 1
+        fi
+        {{- if .CLI_VERBOSE }}
+        {{ .gum_info }} "{{ .REPO }}: latest release tag was resolved to '${tag_name}'"
+        {{- end }}
+        {{- end }}
+        if [ ! -s "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" ]; then
+          {{- if .CLI_VERBOSE }}
+          {{ .gum_info }} "Downloading from {{ .REPO }}: {{ .ASSET }}"
+          {{- end }}
+          if [ ! -d "{{ .CACHE_ASSETS_DIR }}" ]; then
+            mkdir -p "{{ .CACHE_ASSETS_DIR }}"
+          fi
+          {{ if not .CLI_VERBOSE }}
+          {{- .gum_spin -}}
+          {{ end -}}
+          gh release download {{ if .RESOLVE_VERSION }}"$tag_name" {{ end }} --repo "{{ .REPO }}" --pattern "{{ .ASSET }}" --output "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}"
+          if [ ! -f "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" ]; then
+            {{ .gum_error }} " ⚠️  ERROR: Error while downloading asset: '${url}' to cache as {{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}"
+            exit 1
+          fi
+        else
+          {{ .gum_info }} "Found asset from local cache ({{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}), skipping download."
+        fi
+
+  extract:asset:
+    internal: true
+    silent: true
+    requires:
+      vars:
+        - CACHE_ASSETS_DIR
+        - CACHE_ASSET
+        - EXTRACT_BINARY
+        - BINARY_PATH
+        - EXECUTABLE
+    vars:
+      FILE_TYPE: '{{ if hasSuffix ".tar.gz" .CACHE_ASSET }}.tar.gz{{ else }}{{ ext .CACHE_ASSET }}{{ end }}'
+      FILE_TYPE_SUPPORTED: '{{ or (eq .FILE_TYPE ".zip") (eq .FILE_TYPE ".tar") (eq .FILE_TYPE ".tar.gz") (eq .FILE_TYPE ".tgz") }}'
+    cmds:
+      - if: '[ "{{ .FILE_TYPE_SUPPORTED }}" != "true" ]'
+        cmd: |
+          {{ .gum_error }} " ⚠️  ERROR: Archive file type not supported: {{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }} ({{ .FILE_TYPE }})!"
+      - if: '[ "{{ .FILE_TYPE }}" == ".zip" ]'
+        cmd: |
+          extract_binary='{{ .EXTRACT_BINARY }}'
+          {{- if not .TAR_HAS_SUBFOLDER }}
+            extract_binary="${extract_binary//\*/}"
+            extract_binary=${extract_binary#\/}
+          {{- end }}
+          if [ -z "${extract_binary}" ]; then
+            {{ .gum_error }} " ⚠️  ERROR: Unable to detect binary executable format for OS (extract_binary: '${extract_binary}')!"
+            exit 1
+          fi
+          {{- if .CLI_VERBOSE }}
+            {{ .gum_info }} "Extracting ${extract_binary} from {{ .CACHE_ASSET }} to {{ .BINARY_PATH }}:"
+          {{- end }}
+          if [ -f "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}" -a "{{ .UNATTENDED }}" == "true" ]; then
+            {{ .gum_warn }} "Unattended mode enabled, refusing to overwrite existing executable."
+          elif command -v 7z >/dev/null 2>&1; then
+            {{ .gum_spin }}7z e "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" "$extract_binary" -o"{{ .BINARY_PATH }}" -bd -y
+          elif command -v unzip >/dev/null 2>&1; then
+            {{ .gum_spin }}unzip -o "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" "$extract_binary" -d "{{ .BINARY_PATH }}"
+          else
+            {{ .gum_error }} " ⚠️  ERROR: '7z' or 'unzip' is not available to unpack cached {{ .CACHE_ASSET }} ({{ .FILE_TYPE }})!"
+          fi
+      - if: '{{ or (hasPrefix ".tar" .FILE_TYPE) (hasPrefix ".tgz" .FILE_TYPE) }}'
+        cmd: |
+          extract_binary='{{ .EXTRACT_BINARY }}'
+          {{- if not .TAR_HAS_SUBFOLDER }}
+            extract_binary="${extract_binary//\*/}"
+            extract_binary=${extract_binary#\/}
+          {{- end }}
+          if [ -z "${extract_binary}" ]; then
+            {{ .gum_error }} " ⚠️  ERROR: Unable to detect binary executable format for OS (extract_binary: '${extract_binary}')!"
+            exit 1
+          fi
+          {{- if .CLI_VERBOSE }}
+            {{ .gum_info }} "Extracting ${extract_binary} from {{ .CACHE_ASSET }} to {{ .BINARY_PATH }}:"
+          {{- end }}
+          if [ -f "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}" -a "{{ .UNATTENDED }}" == "true" ]; then
+            {{ .gum_warn }} "Unattended mode enabled, refusing to overwrite existing executable."
+          elif command -v tar >/dev/null 2>&1; then
+            {{ .gum_spin }}tar xf "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" {{ if .TAR_HAS_SUBFOLDER }}--strip-components={{ if .TAR_STRIP_COMPONENTS }}{{ .TAR_STRIP_COMPONENTS }} {{ else }}1 {{ end }}{{ end }}-C {{ .BINARY_PATH }} $extract_binary
+          else
+            {{ .gum_error }} " ⚠️  ERROR: 'tar' not available to unpack cached {{ .CACHE_ASSET }} ({{ .FILE_TYPE }})!"
+          fi
+
+  install:exec:
+    internal: true
+    silent: false
+    requires:
+      vars: [DOWNLOAD]
+    vars:
+      CACHE_DIR: '{{ printf "%s/.config/omt/cache" (replace "\\" "/" (default (env "USERPROFILE") (env "HOME"))) }}'
+      CACHE_ASSETS_DIR: '{{ printf "%s/assets" .CACHE_DIR }}'
+      ASSET: >-
+        {{ $download := "" }}
+        {{- if .DOWNLOAD | typeIsLike "string" }}
+        {{- $download = .DOWNLOAD }}
+        {{- else if and (.DOWNLOAD | typeIsLike "map[string]interface {}") (hasKey .DOWNLOAD OS) }}
+        {{- $download = index .DOWNLOAD OS }}
+        {{- end }}
+        {{- $download | replace "%OS" OS | replace "%ARCH" ARCH | replace "%EXT" (eq OS "windows" | ternary "zip" "tar.gz") }}
+      CACHE_ASSET: '{{ base .REPO }}-latest-{{ OS }}{{ if hasSuffix ".tar.gz" .ASSET }}.tar.gz{{ else }}{{ ext .ASSET }}{{ end }}'
+      EXTRACT_BINARY: >-
+        {{- if .BINARY | typeIsLike "string" -}}
+        **/{{ .BINARY }}{{ exeExt }}
+        {{- else if and (.BINARY | typeIsLike "map[string]interface {}") (hasKey .BINARY OS) }}
+        {{- index .BINARY OS }}
+        {{- end }}
+    preconditions:
+      - sh: test -n 'EXTRACT_BINARY'
+        msg: EXTRACT_BINARY not set! OS lookup or override failed.
+      - sh: test -n 'ASSET'
+        msg: ASSET not set! OS lookup or override failed.
+    cmds:
+      - task: download
+        vars:
+          CACHE_ASSETS_DIR:
+            ref: .CACHE_ASSETS_DIR
+          REPO:
+            ref: .REPO
+          ASSET:
+            ref: .ASSET
+          CACHE_ASSET:
+            ref: .CACHE_ASSET
+          RESOLVE_VERSION:
+            ref: eq true .RESOLVE_VERSION
+      - task: confirm:overwrite
+        vars:
+          BINARY_PATH:
+            ref: .BINARY_PATH
+          EXECUTABLE:
+            ref: .EXECUTABLE
+          FORCE:
+            ref: .FORCE
+      - if: '{{ eq .BINARY_RELEASE true }}'
+        cmd: |
+          if [ -f "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" ]; then
+            if [ -f "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}" -a "{{ .UNATTENDED }}" == "true" ]; then
+              {{ .gum_warn }} "Unattended mode enabled, refusing to overwrite existing executable."
+            else
+              mv "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}"
+            fi
+          else
+            {{ .gum_error }} "Binary executable not found in cache: {{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}!"
+          fi
+      - if: '{{ ne .BINARY_RELEASE true }}'
+        task: extract:asset
+        vars:
+          CACHE_ASSETS_DIR:
+            ref: .CACHE_ASSETS_DIR
+          CACHE_ASSET:
+            ref: .CACHE_ASSET
+          BINARY_PATH:
+            ref: .BINARY_PATH
+          EXECUTABLE:
+            ref: .EXECUTABLE
+          EXTRACT_BINARY:
+            ref: .EXTRACT_BINARY
+      - |
+        if [ -f "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}" ]; then
+          {{- if .CLI_VERBOSE }}
+            {{ .gum_info }} "Marking {{ .EXECUTABLE }} as executable in {{ .BINARY_PATH }}."
+          {{- end }}
+          chmod +x "{{ .BINARY_PATH }}/{{ .EXECUTABLE }}"
+          {{ .gum_ok }} " ✅  {{ .EXECUTABLE }} installed successfully."
+        else
+          {{- if .CLI_VERBOSE }}
+            {{ .gum_warn }} "File not found: {{ .BINARY_PATH }}/{{ .EXECUTABLE }}!"
+          {{- end }}
+          {{ .gum_error }} " ⚠️  ERROR: Installation failed: {{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}"
+          exit 1
+        fi
+        if [ -f "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}" ]; then
+          rm "{{ .CACHE_ASSETS_DIR }}/{{ .CACHE_ASSET }}"
+        fi
+
+  executable:present:
+    internal: true
+    requires:
+      vars: [ EXECUTABLE ]
+    status:
+      - command -v {{ .EXECUTABLE }} >/dev/null 2>&1 && [ "{{ empty .FORCE }}" == "true" ]
+    cmds:
+      - task: install:exec
+        vars:
+          EXECUTABLE: '{{ .EXECUTABLE }}'
+          FORCE:
+            ref: .FORCE
+          BINARY_RELEASE:
+            ref: eq true .BINARY_RELEASE
+
+  ensure:preconditions:
+    internal: true
+    silent: true
+    run: when_changed
+    preconditions:
+      - sh: >-
+          {{ not (.BINARY | empty) }}
+        msg: BINARY not set
+      - sh: >-
+          {{ any (.BINARY | typeIsLike "string") (.BINARY | typeIsLike "map[string]interface {}") }}
+        msg: 'BINARY must be one of: string, map'
+
+  install:
+    run: when_changed
+    deps: ['ensure:preconditions']
+    desc: '{{ default "" .HELP_PREFIX}}Install from GitHub latest release ({{ .REPO }})'
+    requires:
+      vars:
+        - REPO
+        - BINARY_PATH
+        - BINARY
+    vars:
+      BINARY: >-
+        {{- if .BINARY | typeIsLike "string" }}
+        {{- .BINARY }}{{ exeExt }}
+        {{- else if and (.BINARY | typeIsLike "map[string]interface {}") (hasKey .BINARY OS) }}
+        {{- index .BINARY OS }}
+        {{- end }}
+    preconditions:
+      - sh: >
+          {{ .BINARY | typeIsLike "string" }}
+        msg: 'BINARY not string'
+      - sh: >
+          {{ not .BINARY | empty }}
+        msg: 'BINARY not set!'
+    cmds:
+      - task: executable:present
+        vars:
+          EXECUTABLE: '{{ .BINARY | base }}'
+          FORCE:
+            ref: eq .FORCE true
+
+  update:
+    run: when_changed
+    desc: '{{ default "" .HELP_PREFIX}}Update or re-install the latest version ({{ .REPO }})'
+    cmds:
+      - task: install
+        vars:
+          FORCE: true
