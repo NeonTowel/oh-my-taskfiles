@@ -5,7 +5,7 @@ includes:
     taskfile: ../lib/agents.yaml
     flatten: false
     vars:
-      CONFIG_PATH: '{{ .OS_HOME }}/.config/opencode'
+      CONFIG_PATH: "{{ .OS_HOME }}/.config/opencode"
       APP: opencode
       NAME: OpenCode
       #NO_AGENTS_MD: false                                  # when true, skips configuring OpenCode's AGENTS.md
@@ -26,7 +26,7 @@ includes:
     vars:
       APP: opencode
       NAME: OpenCode
-      CONFIG_PATH: '{{ .OS_HOME }}/.config/opencode'
+      CONFIG_PATH: "{{ .OS_HOME }}/.config/opencode"
       BASE: dotfiles/opencode/opencode_base.json
       OVERRIDES:
         - opencode_override_preferences.json
@@ -37,7 +37,7 @@ includes:
 
 tasks:
   default:
-      - task --list --taskfile apps/opencode.yaml
+    - task --list --taskfile apps/opencode.yaml
 
   install:linux:
     internal: true
@@ -76,7 +76,7 @@ tasks:
       - task: install:linux
         platforms: [linux]
       - task: configure
-        platforms: [linux,darwin]
+        platforms: [linux, darwin]
 
   update:
     aliases: [upgrade]
@@ -87,6 +87,30 @@ tasks:
         platforms: [windows]
       - task: update:linux
         platforms: [linux]
+
+  settings:preview:
+    desc: "[OPENCODE] 👀  Preview OpenCode config changes"
+    silent: true
+    vars:
+      DIFFT_args: "--strip-cr on"
+      DIFF:
+        sh: command -v difft >/dev/null && echo "difft {{ .DIFFT_ARGS }}" || echo "diff"
+      CONFIG_PATH: "{{ .OS_HOME }}/.config/opencode"
+      PREVIEW: opencode_preview.json
+      TO: opencode.json
+    preconditions:
+      - sh: test -n '{{ .DIFF }}'
+        msg: DIFF not set! unable to find either 'difft' or 'diff' commands
+      - sh: command -v {{ .DIFF }} 2>/dev/null
+        msg: command '{{ .DIFF }}' not found! it is required for config preview.
+    cmds:
+      - task: settings:build
+        vars:
+          TO: "{{ .PREVIEW }}"
+          SKIP_BACKUP: true
+          SILENT: true
+      - >-
+        {{ .DIFF }} {{ printf "%s/%s" .CONFIG_PATH .TO | squote }} {{ printf "%s/%s" .CONFIG_PATH .PREVIEW | squote}}
 
   configure:
     desc: "[OPENCODE] ⚙️  Configure OpenCode"
@@ -104,49 +128,15 @@ tasks:
       - task: agents:rules
       - task: agents:skills
       - task: agents:global
-#
-#   configure:settings:
-#     desc: "[OPENCODE] Configure OpenCode settings with optional local overrides"
-#     vars:
-#       BASE: opencode_base.json
-#       OVERRIDES:
-#         - opencode_override_preferences.json
-#         - opencode_override_agents.json
-#         - opencode_override_providers.json
-#         - opencode_override_mcp_servers.json
-#       TO: opencode.json
-#       USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
-#       CONFIG_PATH: '{{ expandenv (default (joinPath .USER_HOME "/.config/opencode") .CONFIG_PATH) | replace "\\" "/" }}'
-#       SETTINGS_BACKUP:
-#         sh: echo opencode-`date '+%Y-%m-%d-%H-%M'`-$$.json
-#     preconditions:
-#       - sh: test -d '{{ .CONFIG_PATH }}'
-#         msg: 'path does not exist: {{ .CONFIG_PATH }}'
-#       - sh: test ! -f '{{ .CONFIG_PATH }}/{{ .CONFIG_PATH }}'
-#         msg: 'would overwrite existing backup: {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}'
-#     cmds:
-#       - |
-#         if test -f '{{ .CONFIG_PATH }}/{{ .TO }}'; then
-#           cp {{ .CONFIG_PATH }}/{{ .TO }} {{ .CONFIG_PATH }}/{{ .SETTINGS_BACKUP }}
-#         fi
-#         {{- range .OVERRIDES }}
-#         if ! test -f "{{ $.CONFIG_PATH }}/{{ . }}"; then
-#           echo "WARN: '{{ . }}' does not exist, creating empty override..."
-#           echo '{}' > "{{ $.CONFIG_PATH }}/{{ . }}"
-#         fi
-#         {{- end }}
-#         jq -s 'reduce .[] as $obj ({}; . * $obj)' dotfiles/opencode/{{ .BASE }} {{ range .OVERRIDES }}{{ $.CONFIG_PATH }}/{{ . }} {{ end }}> {{ $.CONFIG_PATH }}/{{ .TO }}
-#       - >-
-#         {{ .gum_ok }} "✅ OpenCode configuration successful."
 
   agents:probe:*:
     internal: true
     silent: true
-    label: 'agents:probe({{ .AGENT }})'
+    label: "agents:probe({{ .AGENT }})"
     vars:
-      AGENT: '{{index .MATCH 0}}'
+      AGENT: "{{index .MATCH 0}}"
     requires:
-     vars: [AGENT]
+      vars: [AGENT]
     ignore_error: true
     cmds:
       - echo "Probing agent '{{ .AGENT }}':"
@@ -155,7 +145,7 @@ tasks:
       - echo ""
 
   agents:test:
-    desc: '[OPENCODE] Test agents configuration'
+    desc: "[OPENCODE] Test agents configuration"
     silent: true
     vars:
       USER_HOME: '{{ default (env "USERPROFILE") (env "HOME") }}'
@@ -178,16 +168,15 @@ tasks:
       AGENTS:
         ref: .CONFIG.agents | keys | sortAlpha
     preconditions:
-      - sh: '{{ if .CONFIG }}true{{ else }}false{{ end }}'
-        msg: 'CONFIG not set'
+      - sh: "{{ if .CONFIG }}true{{ else }}false{{ end }}"
+        msg: "CONFIG not set"
       - sh: '{{ if hasKey .CONFIG "agents" }}true{{ else }}false{{ end }}'
-        msg: 'CONFIG.agents not set'
-      - sh: '{{ if .AGENTS }}true{{ else }}false{{ end }}'
-        msg: 'AGENTS not set'
-      - sh: '{{ if gt (len (.CONFIG.agents | keys)) 0 }}true{{ else }}false{{ end }}'
-        msg: 'CONFIG.agents empty list'
+        msg: "CONFIG.agents not set"
+      - sh: "{{ if .AGENTS }}true{{ else }}false{{ end }}"
+        msg: "AGENTS not set"
+      - sh: "{{ if gt (len (.CONFIG.agents | keys)) 0 }}true{{ else }}false{{ end }}"
+        msg: "CONFIG.agents empty list"
     cmds:
       - |
       - for: { var: AGENTS, as: AGENT }
         task: agents:probe:{{ .AGENT }}
-
