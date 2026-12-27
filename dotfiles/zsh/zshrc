@@ -64,6 +64,12 @@ if command -v starship &> /dev/null; then
   eval "$(starship init zsh)"
 fi
 
+# auth0 cli
+if command -v auth0 &> /dev/null; then
+  export AUTH0_CLI_ANALYTICS=false
+  auth0 completion zsh > "${fpath[1]}/_auth0"
+fi
+  
 # Go-task configuration
 if command -v task &> /dev/null; then
     eval "$(task --completion zsh)"
@@ -99,12 +105,12 @@ if [ -S "$XDG_RUNTIME_DIR/podman/podman.sock" ]; then
 fi
 
 # Kubectl configuration
-if [ command -v kubectl >/dev/null 2>&1 ]; then
+if command -v kubectl >/dev/null 2>&1; then
   alias k=kubectl
 fi
 
 # Python virtual environments configuration
-if [ command -v pyenv >/dev/null 2>&1 ]; then
+if command -v pyenv >/dev/null 2>&1; then
   export PATH="$HOME/.pyenv/bin:$PATH"
   eval "$(pyenv init -)"
   eval "$(pyenv virtualenv-init -)"
@@ -139,7 +145,7 @@ fi
 # WSL environment configuration
 if [ -f "/mnt/c/WINDOWS/System32/cmd.exe" -a -z "$WSL_HOME" ]; then
   WSL_CMD_PATH="/mnt/c/WINDOWS/System32/cmd.exe"
-  WSL_USER=$(cd /mnt/c/WINDOWS/System32 && $WSL_CMD_PATH /c "echo %USERNAME%" | tr -d '\r')
+  WSL_USER=$(cd /mnt/c/WINDOWS/System32 && $WSL_CMD_PATH /c "echo %USERNAME%" </dev/null | tr -d '\r')
   WSL_HOME="/mnt/c/Users/${WSL_USER}"
   export WSL_CMD_PATH="${WSL_CMD_PATH}"
   export WSL_USERNAME="${WSL_USER}"
@@ -185,5 +191,5 @@ fi
 
 # wsl2-ssh-agent configuration
 if [ -x "$HOME/bin/wsl2-ssh-agent" -a -n "$WSL_PWSH_PATH" ]; then
-  eval $($HOME/bin/wsl2-ssh-agent -powershell-path "${WSL_PWSH_PATH}")
+  eval $($HOME/bin/wsl2-ssh-agent -powershell-path "${WSL_PWSH_PATH}" </dev/null)
 fi
