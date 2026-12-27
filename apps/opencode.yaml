@@ -61,12 +61,6 @@ tasks:
       - >-
         {{ .gum_ok }} "✅  OpenCode upgrade successful."
 
-  update:windows:
-    internal: true
-    platforms: [windows]
-    cmds:
-      - task: scoop:update
-
   install:
     desc: "[OPENCODE] ✨ Install OpenCode cli"
     silent: true
