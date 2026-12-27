@@ -1,4 +1,4 @@
-version: '3'
+version: "3"
 
 silent: true
 
@@ -47,12 +47,13 @@ vars:
   WITTY_PHRASE: "{{ index .WITTY_PHRASES (randInt 0 (len .WITTY_PHRASES)) }}"
 
 env:
-  OS_HOME: '{{ .OS_HOME }}'
+  OS_HOME: "{{ .OS_HOME }}"
 
 includes:
   tools: tools.yaml
   apps: apps.yaml
   lang: languages.yaml
+  linux: lib/linux.yaml
   lib:
     taskfile: lib.yaml
     flatten: true

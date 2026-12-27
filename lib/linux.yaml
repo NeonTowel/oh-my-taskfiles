@@ -1,0 +1,13 @@
+version: "3"
+
+tasks:
+  cleanup:
+    desc: "[LINUX] Clean up caches and temporary files"
+    platforms: [linux]
+    cmds:
+      - sudo dnf clean all
+      - sudo journalctl --vacuum-size=50M
+      - "[ -d ~/.cargo/registry ] && rm -rf ~/.cargo/registry/{cache,src}"
+      - cmd: sudo dnf autoremove
+        interactive: true
+      - sudo fstrim -av
