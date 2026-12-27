@@ -1,37 +1,83 @@
-version: '3'
+version: "3"
 
-vars:
-  GO_VERSION: "1.24.2"
+includes:
+  scoop:
+    taskfile: ../lib/app/scoop.yaml
+    flatten: false
+    internal: true
+    vars:
+      APP: go
+      NAME: Go
 
 tasks:
+  default:
+    - task -t '{{ .TASKFILE | replace "\\" "/" }}' --list
+
   install:linux:
     platforms: [linux]
     internal: true
+    vars:
+      CACHE_DIR: '{{ printf "%s/.config/omt/cache" (env "HOME") }}'
+      GO_VERSION:
+        sh: curl -fsSL https://go.dev/VERSION?m=text | head -n1
+      GO_ARCHIVE: "{{ if .GO_VERSION }}{{ .GO_VERSION }}.linux-amd64.tar.gz{{ end }}"
+      URL: "{{ if .GO_ARCHIVE }}https://go.dev/dl/{{ .GO_ARCHIVE }}{{ end }}"
+      DEST_PATH: /usr/local/go
+    preconditions:
+      - sh: "{{ if .CACHE_DIR }}true{{ else }}false{{ end }}"
+        msg: CACHE_DIR not set
+      - sh: "{{ if .GO_VERSION }}true{{ else }}false{{ end }}"
+        msg: GO_VERSION not set
+      - sh: "{{ if .GO_ARCHIVE }}true{{ else }}false{{ end }}"
+        msg: GO_ARCHIVE not set
+      - sh: "{{ if .URL }}true{{ else }}false{{ end }}"
+        msg: URL not set
+      - sh: "{{ if .DEST_PATH }}true{{ else }}false{{ end }}"
+        msg: DEST_PATH not set
+      - sh: '{{ .DEST_PATH | osClean | replace "\\" "/" | hasSuffix "/go" }}'
+        msg: 'DEST_PATH must end with "go": {{ .DEST_PATH | osClean | replace "\\" "/" }}'
+    status:
+      - "{{ if not .FORCE }}command -v go >/dev/null 2>&1{{ else }}false{{ end }}"
     cmds:
       - |
-        if ! command -v go >/dev/null 2>&1; then
-          curl -OL "https://go.dev/dl/go{{ .GO_VERSION }}.linux-amd64.tar.gz"
-          sudo rm -rf /usr/local/go
-          sudo tar -C /usr/local -xzf "go{{ .GO_VERSION }}.linux-amd64.tar.gz"
-          rm -f "go{{ .GO_VERSION }}.linux-amd64.tar.gz"
-          echo "go has been installed successfully."
+        set -e
+        {{ .gum_spin }}curl -sL "https://go.dev/dl/{{ .GO_ARCHIVE }}" -o "{{ .CACHE_DIR }}/{{ .GO_ARCHIVE }}"
+        if [ ! -f '{{ .CACHE_DIR }}/{{ .GO_ARCHIVE }}' ]; then
+          {{ .gum_error }} " ❌ ERROR: Failed to download {{ .GO_ARCHIVE }}"
+          exit 1
         fi
+        if [ -d '{{ .DEST_PATH }}' ]; then
+          sudo rm -rf '{{ .DEST_PATH }}'
+        fi
+        if [ ! -d '{{ .CACHE_DIR }}' ]; then
+          mkdir -p '{{ .CACHE_DIR }}'
+        fi
+        {{ .gum_spin }}sudo tar -C /usr/local -xzf '{{ .CACHE_DIR }}/{{ .GO_ARCHIVE }}'
+        if [ -f '{{ .CACHE_DIR }}/{{ .GO_ARCHIVE }}' ]; then
+          rm -f '{{ .CACHE_DIR }}/{{ .GO_ARCHIVE }}'
+        fi
+        {{ .gum_ok }} "✅  go installed successfully."
 
-  install:windows:
-    platforms: [windows]
+  update:linux:
+    platforms: [linux]
     internal: true
     cmds:
-      - |
-        if ! command -v go >/dev/null 2>&1; then
-          scoop install go
-          echo "go has been installed successfully."
-        fi
+      - task: install:linux
+        vars:
+          FORCE: true
 
   install:
     desc: "[GO] ✨ Install Go"
     cmds:
+      - task: scoop:install
+        platforms: [windows]
       - task: install:linux
         platforms: [linux]
-      - task: install:windows
-        platforms: [windows]
 
+  update:
+    desc: "[GO] ✨ Update Go"
+    cmds:
+      - task: scoop:update
+        platforms: [windows]
+      - task: update:linux
+        platforms: [linux]
