@@ -1,19 +1,43 @@
-version: '3'
+version: "3"
 
 tasks:
   default:
-    - task --list --taskfile languages/rust.yaml
+    - task -t '{{ .TASKFILE | replace "\\" "/" }}' --list
+
+  configure:
+    desc: "[RUST] Configure Cargo"
+    preconditions:
+      - sh: "{{ if .OS_HOME }}true{{ else }}false{{ end }}"
+        msg: OS_HOME not set
+      - sh: test -d '{{ .OS_HOME }}'
+        msg: "path not found: {{ .OS_HOME }}"
+    cmds:
+      - |
+        mkdir -p '{{ .OS_HOME }}/.cargo'
+        cp dotfiles/cargo/config.toml '{{ .OS_HOME }}/.cargo/config.toml'
+        {{ .gum_ok }} "✅  Cargo configuration successful."
 
   install:
     desc: "[RUST] ✨ Install Rust"
+    status:
+      - command -v rustup >/dev/null
     cmds:
       - |
-        if command -v rustup >/dev/null 2>&1; then
-          echo "rustup is already installed."
-        else
-          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
-          echo "rustup has been installed successfully."
-        fi
+        set -e
+        curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+        {{ .gum_ok }} " ✅  Rust install successful."
+      - task: configure
+
+  update:
+    desc: "[RUST] Update Rust"
+    preconditions:
+      - sh: command -v rustup >/dev/null
+        msg: command 'rustup' not found, run install first
+    cmds:
+      - |
+        set -e
+        {{ .gum_spin }}rustup update
+        {{ .gum_ok }} " ✅  Rust update successful."
 
   mcp-server:
     desc: "[RUST] Install MCP Server"
