@@ -1,0 +1,17 @@
+LOG_PREFIX="[`date '+%d.%m.%Y %H:%M:%S'`]:"
+echo "${LOG_PREFIX} executing exit clean up" >> ~/.zlogout_history
+
+PTY_NR=$(cat /proc/sys/kernel/pty/nr)
+echo "${LOG_PREFIX} PTY count is $PTY_NR" >> ~/.zlogout_history
+
+if [ $PTY_NR -eq 1 ]; then
+  # last PTY to exit, time to clean up
+  echo "${LOG_PREFIX} last PTY to terminate, time to clean up!" >> ~/.zlogout_history
+
+  # wsl2-ssh-agent clean up
+  if [ -x "$HOME/bin/wsl2-ssh-agent" ]; then
+    echo "${LOG_PREFIX} stopping: wsl2-ssh-agent..." >> ~/.zlogout_history
+    $HOME/bin/wsl2-ssh-agent -stop >/dev/null 2>&1
+  fi
+  echo "${LOG_PREFIX} cleaned up!" >> ~/.zlogout_history
+fi

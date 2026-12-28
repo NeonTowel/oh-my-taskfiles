@@ -1,13 +1,18 @@
-version: '3'
+version: "3"
 
 tasks:
+  default:
+    - task -t '{{ .TASKFILE | replace "\\" "/" }}' --list
+
   install:
     desc: "[ZSH] Install zsh shell"
+    platforms: [linux, darwin]
     cmds:
       - task: install:{{OS}}
 
   install:linux:
     internal: true
+    platforms: [linux]
     cmds:
       - |
         if ! command -v zsh >/dev/null 2>&1; then
@@ -29,6 +34,7 @@ tasks:
 
   install:darwin:
     internal: true
+    platforms: [darwin]
     cmds:
       - |
         if command -v brew >/dev/null 2>&1; then
@@ -40,6 +46,7 @@ tasks:
 
   omz:install:
     desc: "[ZSH] Install Oh My Zsh"
+    platforms: [linux, darwin]
     cmds:
       - |
         if [ -d "$HOME/.oh-my-zsh" ]; then
@@ -51,6 +58,7 @@ tasks:
 
   set-default:
     desc: "[ZSH] Set zsh as default shell"
+    platforms: [linux, darwin]
     cmds:
       - |
         if [ "$CHSH" == "no" ]; then
@@ -65,24 +73,15 @@ tasks:
           fi
         fi
 
-  install-zshrc:linux:
-    internal: true
+  configure:
+    desc: "[ZSH] Configure zsh shell"
+    platforms: [linux, darwin]
     cmds:
       - |
-        src="dotfiles/zsh/zshrc"
-        dest="$HOME/.zshrc"
-        if [ -f "$src" ]; then
-          echo "Installing .zshrc from $src"
-          cp "$src" "$dest"
-          echo ".zshrc installed successfully."
-        else
-          echo "Source file $src does not exist. Skipping .zshrc installation."
-        fi
-
-  install-zshrc:
-    desc: "[ZSH] Install .zshrc"
-    cmds:
-      - task: install-zshrc:{{OS}}
+        set -e
+        cp dotfiles/zsh/zshrc $HOME/.zshrc
+        cp dotfiles/zsh/zlogout $HOME/.zlogout
+        {{ .gum_ok }} " ✅  zsh configured successfully."
 
   setup:
     desc: "[ZSH] ✨ Install zsh, Oh My Zsh and set as default shell"
@@ -90,4 +89,4 @@ tasks:
       - task: install
       - task: omz:install
       - task: set-default
-      - task: install-zshrc:{{OS}}
+      - task: configure

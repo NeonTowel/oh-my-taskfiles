@@ -191,5 +191,16 @@ fi
 
 # wsl2-ssh-agent configuration
 if [ -x "$HOME/bin/wsl2-ssh-agent" -a -n "$WSL_PWSH_PATH" ]; then
-  eval $($HOME/bin/wsl2-ssh-agent -powershell-path "${WSL_PWSH_PATH}" </dev/null)
+  WSL2_SSH_AGENT_SOCK="${HOME}/.ssh/wsl2-ssh-agent.sock"
+  if [ ! -S "${WSL2_SSH_AGENT_SOCK}" ]; then
+    eval $($HOME/bin/wsl2-ssh-agent -powershell-path "${WSL_PWSH_PATH}" </dev/null)
+  fi
+fi
+
+if [ -f "$HOME/.zlogout_history" ]; then
+  HIST_SIZE=$(head -n51 $HOME/.zlogout_history | wc -l)
+  if [ "${HIST_SIZE}" -gt 50 ]; then
+    mv "$HOME/.zlogout_history" "$HOME/.zlogout_history.0"
+    touch "$HOME.zlogout_history"
+  fi
 fi
