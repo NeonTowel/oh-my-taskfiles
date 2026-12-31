@@ -195,6 +195,9 @@ if [ -x "$HOME/bin/wsl2-ssh-agent" -a -n "$WSL_PWSH_PATH" ]; then
   if [ ! -S "${WSL2_SSH_AGENT_SOCK}" ]; then
     eval $($HOME/bin/wsl2-ssh-agent -powershell-path "${WSL_PWSH_PATH}" </dev/null)
   fi
+  if [ -S "${WSL2_SSH_AGENT_SOCK}" ]; then
+    export SSH_AUTH_SOCK=$WSL2_SSH_AGENT_SOCK
+  fi
 fi
 
 if [ -f "$HOME/.zlogout_history" ]; then
